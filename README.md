@@ -20,6 +20,10 @@ English | [简体中文](./README.zh-CN.md)
 ![Discord](https://img.shields.io/discord/1185035164577972344)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/fastapi-practices/fastapi_best_architecture)
 
+<p align="center">
+  <a href="https://trendshift.io/repositories/22450?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-22450" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/22450/daily?language=Python" alt="fastapi-practices%2Ffastapi-best-architecture | Trendshift" width="250" height="55"/></a>
+</p>
+
 </div>
 
 ## Three-tier architecture
