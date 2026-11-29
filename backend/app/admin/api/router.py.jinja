@@ -1,0 +1,22 @@
+from fastapi import APIRouter
+
+from backend.app.admin.api.v1.auth import router as auth_router
+{% if enable_login_log or enable_opera_log %}
+from backend.app.admin.api.v1.log import router as log_router
+{% endif %}
+{% if enable_monitor_online or enable_monitor %}
+from backend.app.admin.api.v1.monitor import router as monitor_router
+{% endif %}
+from backend.app.admin.api.v1.sys import router as sys_router
+from backend.core.conf import settings
+
+v1 = APIRouter(prefix=settings.FASTAPI_API_V1_PATH)
+
+v1.include_router(auth_router)
+v1.include_router(sys_router)
+{% if enable_login_log or enable_opera_log %}
+v1.include_router(log_router)
+{% endif %}
+{% if enable_monitor_online or enable_monitor %}
+v1.include_router(monitor_router)
+{% endif %}

@@ -1,0 +1,353 @@
+networks:
+  fba_network:
+    name: fba_network
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.10.10.0/24
+
+volumes:
+  fba_postgres:
+    name: fba_postgres
+  fba_redis:
+    name: fba_redis
+  fba_static:
+    name: fba_static
+  fba_static_upload:
+    name: fba_static_upload
+{% if enable_task %}
+  fba_rabbitmq:
+    name: fba_rabbitmq
+{% endif %}
+{% if enable_logs %}
+  fba_loki_data:
+    name: fba_loki_data
+{% endif %}
+{% if enable_metrics %}
+  fba_prometheus_data:
+    name: fba_prometheus_data
+{% endif %}
+{% if enable_traces %}
+  fba_tempo_data:
+    name: fba_tempo_data
+{% endif %}
+
+services:
+  fba_server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fba_server:latest
+    ports:
+      - "${DOCKER_MAP_SERVER_PORT:-8001}:8001"
+    container_name: fba_server
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai
+    depends_on:
+      - fba_postgres
+      - fba_redis
+    volumes:
+      - ./deploy/backend/docker-compose/.env.server:/fba/backend/.env
+      - fba_static:/fba/backend/static
+      - fba_static_upload:/fba/backend/static/upload
+      - ${DOCKER_FBA_SERVER_LOG:-./logs/fba}:/var/log/fba
+    networks:
+      - fba_network
+    command:
+      - bash
+      - -c
+      - |
+        wait-for-it -s fba_postgres:5432 -s fba_redis:6379 -t 300
+        supervisord -c /etc/supervisor/supervisord.conf
+        supervisorctl restart
+
+  fba_postgres:
+    image: postgres:16
+    ports:
+      - "${DOCKER_MAP_POSTGRES_PORT:-5432}:5432"
+    container_name: fba_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: fba
+      POSTGRES_PASSWORD: 123456
+      TZ: Asia/Shanghai
+    volumes:
+      - fba_postgres:/var/lib/postgresql/data
+    networks:
+      - fba_network
+
+  fba_redis:
+    image: redis:latest
+    ports:
+      - "${DOCKER_MAP_REDIS_PORT:-6379}:6379"
+    container_name: fba_redis
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - fba_redis:/data
+    networks:
+      - fba_network
+
+  # 【后端专用】仅部署后端 API 服务，不需要前端时应保留此容器
+  fba_nginx:
+    image: nginx:latest
+    ports:
+      - "${DOCKER_MAP_NGINX_PORT:-8000}:80"
+    container_name: fba_nginx
+    restart: always
+    depends_on:
+      - fba_server
+    volumes:
+      - ./deploy/backend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - fba_static:/fba/backend/static
+      - fba_static_upload:/fba/backend/static/upload
+    networks:
+      - fba_network
+{% if enable_task %}
+
+  fba_rabbitmq:
+    hostname: fba_rabbitmq
+    image: rabbitmq:3.13.7
+    ports:
+      - "${DOCKER_MAP_RABBITMA_UI_PORT:-15672}:15672"
+      - "${DOCKER_MAP_RABBITMA_PORT:-5672}:5672"
+    container_name: fba_rabbitmq
+    restart: always
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - fba_rabbitmq:/var/lib/rabbitmq
+    networks:
+      - fba_network
+
+  fba_celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - SERVER_TYPE=fba_celery_worker
+    image: fba_celery_worker:latest
+    # 如需分布式部署 Worker，必须移除此 container_name 配置
+    container_name: fba_celery_worker
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai
+    depends_on:
+      - fba_rabbitmq
+    volumes:
+      - ./deploy/backend/docker-compose/.env.server:/fba/backend/.env
+      - ${DOCKER_FBA_SERVER_LOG:-./logs/fba}:/var/log/fba
+    networks:
+      - fba_network
+    command:
+      - bash
+      - -c
+      - |
+        wait-for-it -s fba_rabbitmq:5672 -t 300
+        supervisord -c /etc/supervisor/supervisord.conf
+        supervisorctl restart
+
+  fba_celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - SERVER_TYPE=fba_celery_beat
+    image: fba_celery_beat:latest
+    container_name: fba_celery_beat
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai
+    depends_on:
+      - fba_rabbitmq
+      - fba_celery_worker
+    volumes:
+      - ./deploy/backend/docker-compose/.env.server:/fba/backend/.env
+      - ${DOCKER_FBA_SERVER_LOG:-./logs/fba}:/var/log/fba
+    networks:
+      - fba_network
+    command:
+      - bash
+      - -c
+      - |
+        wait-for-it -s fba_rabbitmq:5672 -t 300
+        supervisord -c /etc/supervisor/supervisord.conf
+        supervisorctl restart
+
+{% if enable_task and enable_flower %}
+
+  fba_celery_flower:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - SERVER_TYPE=fba_celery_flower
+    image: fba_celery_flower:latest
+    ports:
+      - "${DOCKER_MAP_CELERY_FLOWER_PORT:-8555}:8555"
+    container_name: fba_celery_flower
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai
+    depends_on:
+      - fba_rabbitmq
+      - fba_celery_worker
+    volumes:
+      - ./deploy/backend/docker-compose/.env.server:/fba/backend/.env
+      - ${DOCKER_FBA_SERVER_LOG:-./logs/fba}:/var/log/fba
+    networks:
+      - fba_network
+    command:
+      - bash
+      - -c
+      - |
+        wait-for-it -s fba_rabbitmq:5672 -t 300
+        supervisord -c /etc/supervisor/supervisord.conf
+        supervisorctl restart
+{% endif %}
+{% endif %}
+
+{% if enable_task and enable_metrics %}
+  fba_celery_exporter:
+    image: danihodovic/celery-exporter:latest
+    restart: always
+    ports:
+      - "${DOCKER_MAP_CELERY_EXPORTER_PORT:-9808}:9808"
+    container_name: fba_celery_exporter
+    environment:
+      - CE_BROKER_URL=amqp://guest:guest@fba_rabbitmq:5672//
+    depends_on:
+      - fba_rabbitmq
+    networks:
+      - fba_network
+{% endif %}
+{% if enable_logs %}
+
+  fba_loki:
+    image: grafana/loki:latest
+    restart: always
+    ports:
+      - "${DOCKER_MAP_LOKI_PORT:-3100}:3100"
+    container_name: fba_loki
+    volumes:
+      - fba_loki_data:/tmp/loki
+    networks:
+      - fba_network
+    command: -config.file=/etc/loki/local-config.yaml
+{% endif %}
+{% if enable_metrics %}
+
+  fba_prometheus:
+    image: prom/prometheus:latest
+    restart: always
+    ports:
+      - "${DOCKER_MAP_PROMETHEUS_PORT:-9090}:9090"
+    container_name: fba_prometheus
+{% if enable_logs %}
+    depends_on:
+      - fba_loki
+{% endif %}
+    volumes:
+      - ./deploy/backend/grafana/fba_prometheus.yml:/workspace/fba_prometheus.yml
+      - fba_prometheus_data:/prometheus
+    networks:
+      - fba_network
+    command:
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+      - --config.file=/workspace/fba_prometheus.yml
+{% endif %}
+{% if enable_traces or enable_logs %}
+
+  fba_alloy:
+    image: grafana/alloy:latest
+    restart: always
+    ports:
+      - "${DOCKER_MAP_ALLOY_GRPC_PORT:-4317}:4317"
+      - "${DOCKER_MAP_ALLOY_HTTP_PORT:-4318}:4318"
+      - "${DOCKER_MAP_ALLOY_UI_PORT:-12345}:12345"
+    container_name: fba_alloy
+    depends_on:
+{% if enable_logs %}
+      - fba_loki
+{% endif %}
+{% if enable_metrics %}
+      - fba_prometheus
+{% endif %}
+{% if enable_traces %}
+      - fba_tempo
+{% endif %}
+      - fba_server
+{% if enable_task and enable_metrics %}
+      - fba_celery_exporter
+{% endif %}
+    volumes:
+      - ./deploy/backend/grafana/fba_config.alloy:/etc/alloy/fba_config.alloy
+    networks:
+      - fba_network
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - /etc/alloy/fba_config.alloy
+{% endif %}
+{% if enable_traces %}
+
+  fba_tempo:
+    image: grafana/tempo:latest
+    restart: always
+    ports:
+      - "${DOCKER_MAP_TEMPO_PORT:-3200}:3200"
+    expose:
+      - 4317
+      - 4318
+    container_name: fba_tempo
+    depends_on:
+{% if enable_logs %}
+      - fba_loki
+{% endif %}
+{% if enable_metrics %}
+      - fba_prometheus
+{% endif %}
+    volumes:
+      - ./deploy/backend/grafana/fba_tempo.yml:/etc/tempo/fba_tempo.yml
+      - fba_tempo_data:/tmp
+    networks:
+      - fba_network
+    command:
+      - --config.file=/etc/tempo/fba_tempo.yml
+{% endif %}
+{% if enable_metrics or enable_traces or enable_logs %}
+
+  fba_grafana:
+    image: grafana/grafana:latest
+    restart: always
+    ports:
+      - "${DOCKER_MAP_GRAFANA_PORT:-3000}:3000"
+    container_name: fba_grafana
+    depends_on:
+{% if enable_logs %}
+      - fba_loki
+{% endif %}
+{% if enable_metrics %}
+      - fba_prometheus
+{% endif %}
+{% if enable_traces %}
+      - fba_tempo
+{% endif %}
+    volumes:
+      - ./deploy/backend/grafana/fba_grafana.ini:/etc/grafana/grafana.ini
+{% if enable_metrics and enable_task %}
+      - ./deploy/backend/grafana/dashboards/fba_celery.json:/etc/grafana/dashboards/fba_celery.json
+{% endif %}
+{% if enable_metrics %}
+      - ./deploy/backend/grafana/dashboards/fba_server.json:/etc/grafana/dashboards/fba_server.json
+      - ./deploy/backend/grafana/fba_dashboards.yml:/etc/grafana/provisioning/dashboards/fba_dashboards.yml
+{% endif %}
+      - ./deploy/backend/grafana/fba_datasource.yml:/etc/grafana/provisioning/datasources/fba_datasource.yml
+    networks:
+      - fba_network
+{% endif %}

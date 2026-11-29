@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - slim
   pull_request:
 
 jobs:
@@ -12,7 +13,7 @@ jobs:
     name: lint ${{ matrix.python-version }}
     strategy:
       matrix:
-        python-version: [ '3.10', '3.11', '3.12', '3.13', '3.14' ]
+        python-version: [ '3.12', '3.13', '3.14' ]
       fail-fast: false
     steps:
       - uses: actions/checkout@v6
@@ -23,12 +24,29 @@ jobs:
       - name: Set up Python ${{ matrix.python-version }}
         run: uv python install ${{ matrix.python-version }}
 
+      - name: Prepare project
+        run: |
+          if [ -f pyproject.toml ]; then
+            echo "PROJECT_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          else
+            uvx --from copier copier copy --defaults "$GITHUB_WORKSPACE" "$RUNNER_TEMP/fba-render"
+            echo "PROJECT_DIR=$RUNNER_TEMP/fba-render" >> "$GITHUB_ENV"
+          fi
+
       - name: Install dependencies
         run: |
+          cd "$PROJECT_DIR"
           uv sync --only-group lint
 
       - name: Run lint
         run: |
+          cd "$PROJECT_DIR"
           source .venv/bin/activate
-          chmod 755 backend/scripts/lint.sh
-          ./backend/scripts/lint.sh
+          if [ "$PROJECT_DIR" = "$GITHUB_WORKSPACE" ]; then
+            chmod 755 backend/scripts/lint.sh
+            ./backend/scripts/lint.sh
+          else
+            git init --quiet
+            find . \( -name '.git' -o -name '.venv' -o -name '.ruff_cache' -o -name '.pytest_cache' -o -name '__pycache__' \) -prune \
+              -o -type f -print0 | xargs -0 prek run --files
+          fi

@@ -1,0 +1,279 @@
+# Copier template configuration for FastAPI Best Architecture
+
+_templates_suffix: ".jinja"
+_subdirectory: "."
+_answers_file: ".copier-answers.yml"
+_envops:
+  trim_blocks: true
+  lstrip_blocks: true
+  keep_trailing_newline: true
+
+# Template-only / local tooling files that must never be copied to a generated project
+_exclude:
+  - "copier.yml"
+  - "COPIER.md"
+  - "SYNC.md"
+  - "AGENTS.md"
+  - "/scripts"
+  - "/scripts/**"
+  - ".copier-answers.yml.jinja"
+  - ".git"
+  - ".git/**"
+  - ".github"
+  - ".github/**"
+  - ".idea"
+  - ".idea/**"
+  - ".vscode"
+  - ".vscode/**"
+  - ".claude"
+  - ".claude/**"
+  - ".serena"
+  - ".serena/**"
+  - ".agents"
+  - ".agents/**"
+  - ".superpowers"
+  - ".superpowers/**"
+  - ".codegraph"
+  - ".codegraph/**"
+  - ".pi"
+  - ".pi/**"
+  - ".pytest_cache"
+  - ".pytest_cache/**"
+  - ".ruff_cache"
+  - ".ruff_cache/**"
+  - "**/.ruff_cache"
+  - "**/.ruff_cache/**"
+  - "**/__pycache__"
+  - "**/__pycache__/**"
+  - "**/*.pyc"
+  - ".DS_Store"
+  - "**/.DS_Store"
+  - ".venv"
+  - ".venv/**"
+  - "venv"
+  - "venv/**"
+  - "uv.lock"
+  - "/requirements.txt"
+  - "backend/.env"
+  - "backend/log"
+  - "backend/log/**"
+  - "**/*.log"
+  - "backend/static/ai_buddy"
+  - "backend/static/ai_buddy/**"
+  - "backend/plugin/ai_buddy"
+  - "backend/plugin/ai_buddy/**"
+
+  # Celery task module
+  - "{% if not enable_task %}backend/app/task{% endif %}"
+  - "{% if not enable_task %}backend/app/task/**{% endif %}"
+  - "{% if not enable_task %}deploy/backend/supervisor/fba_celery_worker.conf{% endif %}"
+  - "{% if not enable_task %}deploy/backend/supervisor/fba_celery_beat.conf{% endif %}"
+  - "{% if not (enable_task and enable_flower) %}deploy/backend/supervisor/fba_celery_flower.conf{% endif %}"
+  - "{% if not (enable_task and (enable_login_log or enable_opera_log)) %}backend/app/task/tasks/db_log{% endif %}"
+  - "{% if not (enable_task and (enable_login_log or enable_opera_log)) %}backend/app/task/tasks/db_log/**{% endif %}"
+
+  # 雪花算法主键
+  - "{% if not enable_snowflake %}backend/utils/snowflake.py{% endif %}"
+  - "{% if not enable_snowflake %}backend/sql/postgresql/init_snowflake_test_data.sql{% endif %}"
+  - "{% if not enable_snowflake %}backend/plugin/config/sql/postgresql/init_snowflake.sql{% endif %}"
+  - "{% if not enable_snowflake %}backend/plugin/config/sql/postgresql/destroy_snowflake.sql{% endif %}"
+  - "{% if not enable_snowflake %}backend/plugin/dict/sql/postgresql/init_snowflake.sql{% endif %}"
+  - "{% if not enable_snowflake %}backend/plugin/dict/sql/postgresql/destroy_snowflake.sql{% endif %}"
+  - "{% if not enable_snowflake %}backend/plugin/notice/sql/postgresql/init_snowflake.sql{% endif %}"
+  - "{% if not enable_snowflake %}backend/plugin/notice/sql/postgresql/destroy_snowflake.sql{% endif %}"
+  - "{% if not enable_snowflake %}backend/plugin/oauth2/sql/postgresql/init_snowflake.sql{% endif %}"
+  - "{% if not enable_snowflake %}backend/plugin/oauth2/sql/postgresql/destroy_snowflake.sql{% endif %}"
+
+  # Monitor API
+  - "{% if not (enable_monitor_online or enable_monitor) %}backend/app/admin/api/v1/monitor{% endif %}"
+  - "{% if not (enable_monitor_online or enable_monitor) %}backend/app/admin/api/v1/monitor/**{% endif %}"
+  - "{% if not (enable_monitor_online and enable_socketio) %}backend/app/admin/api/v1/monitor/online.py{% endif %}"
+  - "{% if not enable_monitor %}backend/app/admin/api/v1/monitor/redis.py{% endif %}"
+  - "{% if not enable_monitor %}backend/app/admin/api/v1/monitor/server.py{% endif %}"
+  - "{% if not enable_monitor %}backend/app/admin/schema/monitor.py{% endif %}"
+  - "{% if not enable_monitor %}backend/app/admin/schema/monitor.py{% endif %}"
+
+  # Log API directory (empty when both logs are disabled)
+  - "{% if not (enable_login_log or enable_opera_log) %}backend/app/admin/api/v1/log{% endif %}"
+  - "{% if not (enable_login_log or enable_opera_log) %}backend/app/admin/api/v1/log/**{% endif %}"
+
+  # Socket.IO and online sessions
+  - "{% if not enable_socketio %}backend/common/socketio{% endif %}"
+  - "{% if not enable_socketio %}backend/common/socketio/**{% endif %}"
+  - "{% if not enable_socketio %}backend/app/task/actions.py{% endif %}"
+
+  # Login log
+  - "{% if not enable_login_log %}backend/app/admin/api/v1/log/login_log.py{% endif %}"
+  - "{% if not enable_login_log %}backend/app/admin/crud/crud_login_log.py{% endif %}"
+  - "{% if not enable_login_log %}backend/app/admin/model/login_log.py{% endif %}"
+  - "{% if not enable_login_log %}backend/app/admin/schema/login_log.py{% endif %}"
+  - "{% if not enable_login_log %}backend/app/admin/service/login_log_service.py{% endif %}"
+
+  # Login captcha
+  - "{% if not enable_login_captcha %}backend/app/admin/api/v1/auth/captcha.py{% endif %}"
+  - "{% if not enable_login_captcha %}backend/app/admin/schema/captcha.py{% endif %}"
+
+  # Operation log
+  - "{% if not enable_opera_log %}backend/middleware/opera_log_middleware.py{% endif %}"
+  - "{% if not enable_opera_log %}backend/middleware/opera_log_middleware.py.jinja{% endif %}"
+  - "{% if not enable_opera_log %}backend/app/admin/api/v1/log/opera_log.py{% endif %}"
+  - "{% if not enable_opera_log %}backend/app/admin/crud/crud_opera_log.py{% endif %}"
+  - "{% if not enable_opera_log %}backend/app/admin/model/opera_log.py{% endif %}"
+  - "{% if not enable_opera_log %}backend/app/admin/schema/opera_log.py{% endif %}"
+  - "{% if not enable_opera_log %}backend/app/admin/service/opera_log_service.py{% endif %}"
+  - "{% if not enable_opera_log %}backend/common/queue.py{% endif %}"
+  - "{% if not enable_opera_log %}backend/common/queue.py.jinja{% endif %}"
+
+  # Password history
+  - "{% if not enable_password_history %}backend/app/admin/crud/crud_user_password_history.py{% endif %}"
+  - "{% if not enable_password_history %}backend/app/admin/model/user_password_history.py{% endif %}"
+  - "{% if not enable_password_history %}backend/app/admin/schema/user_password_history.py{% endif %}"
+
+  # Bundled plugins
+  - "{% if not enable_plugin_dict %}backend/plugin/dict{% endif %}"
+  - "{% if not enable_plugin_dict %}backend/plugin/dict/**{% endif %}"
+  - "{% if not enable_plugin_email %}backend/plugin/email{% endif %}"
+  - "{% if not enable_plugin_email %}backend/plugin/email/**{% endif %}"
+  - "{% if not enable_plugin_notice %}backend/plugin/notice{% endif %}"
+  - "{% if not enable_plugin_notice %}backend/plugin/notice/**{% endif %}"
+  - "{% if not enable_plugin_oauth2 %}backend/plugin/oauth2{% endif %}"
+  - "{% if not enable_plugin_oauth2 %}backend/plugin/oauth2/**{% endif %}"
+
+  # 可观测性：指标（Prometheus）/ 链路（Tempo）/ 日志（Loki）
+  - "{% if not enable_metrics %}backend/common/observability/prometheus{% endif %}"
+  - "{% if not enable_metrics %}backend/common/observability/prometheus/**{% endif %}"
+  - "{% if not enable_traces %}backend/common/observability/otel.py{% endif %}"
+  - "{% if not enable_logs %}backend/common/observability/otel_logging.py{% endif %}"
+  - "{% if not (enable_traces or enable_logs) %}backend/common/observability/resource.py{% endif %}"
+  - "{% if not (enable_metrics or enable_traces or enable_logs) %}backend/common/observability{% endif %}"
+  - "{% if not (enable_metrics or enable_traces or enable_logs) %}backend/common/observability/**{% endif %}"
+  - "{% if not (enable_metrics or enable_traces or enable_logs) %}deploy/backend/grafana{% endif %}"
+  - "{% if not (enable_metrics or enable_traces or enable_logs) %}deploy/backend/grafana/**{% endif %}"
+  - "{% if not enable_metrics %}deploy/backend/grafana/fba_prometheus.yml{% endif %}"
+  - "{% if not enable_metrics %}deploy/backend/grafana/fba_dashboards.yml{% endif %}"
+  - "{% if not enable_metrics %}deploy/backend/grafana/dashboards{% endif %}"
+  - "{% if not enable_metrics %}deploy/backend/grafana/dashboards/**{% endif %}"
+  - "{% if not (enable_metrics and enable_task) %}deploy/backend/grafana/dashboards/fba_celery.json{% endif %}"
+  - "{% if not enable_traces %}deploy/backend/grafana/fba_tempo.yml{% endif %}"
+  - "{% if not (enable_traces or enable_logs) %}deploy/backend/grafana/fba_config.alloy.jinja{% endif %}"
+  - "{% if not (enable_traces or enable_logs) %}deploy/backend/grafana/fba_config.alloy{% endif %}"
+
+  # Docker（含 Nginx 与 Supervisor，与 Docker 部署一体）
+  - "{% if not enable_docker %}Dockerfile{% endif %}"
+  - "{% if not enable_docker %}Dockerfile.jinja{% endif %}"
+  - "{% if not enable_docker %}docker-compose.yml{% endif %}"
+  - "{% if not enable_docker %}docker-compose.yml.jinja{% endif %}"
+  - "{% if not enable_docker %}.dockerignore{% endif %}"
+  - "{% if not enable_docker %}deploy/backend/docker-compose{% endif %}"
+  - "{% if not enable_docker %}deploy/backend/docker-compose/**{% endif %}"
+  - "{% if not enable_docker %}deploy/backend/nginx.conf{% endif %}"
+  - "{% if not enable_docker %}deploy/backend/nginx.conf.jinja{% endif %}"
+  - "{% if not enable_docker %}deploy/backend/supervisor{% endif %}"
+  - "{% if not enable_docker %}deploy/backend/supervisor/**{% endif %}"
+
+project_name:
+  type: str
+  help: "项目名称"
+  default: "fba"
+
+project_description:
+  type: str
+  help: "项目描述"
+  default: "FastAPI Best Architecture"
+
+enable_task:
+  type: bool
+  help: "启用 Celery 任务模块"
+  default: true
+
+enable_flower:
+  type: bool
+  help: "启用 Celery Flower 任务监控（需 Celery 任务模块）"
+  default: true
+
+enable_snowflake:
+  type: bool
+  help: "启用雪花算法主键（关闭时使用数据库自增主键）"
+  default: false
+
+enable_monitor_online:
+  type: bool
+  help: "启用在线用户监控 API（同时依赖 Socket.IO）"
+  default: true
+
+enable_monitor:
+  type: bool
+  help: "启用服务器监控与 Redis 监控 API"
+  default: true
+
+enable_metrics:
+  type: bool
+  help: "启用 Prometheus 指标采集"
+  default: true
+
+enable_traces:
+  type: bool
+  help: "启用 OpenTelemetry 链路追踪与 Tempo"
+  default: true
+
+enable_logs:
+  type: bool
+  help: "启用 Loki 日志聚合（日志量较大，默认关闭）"
+  default: false
+
+enable_docker:
+  type: bool
+  help: "保留 Dockerfile 与 docker-compose（含 Nginx 与 Supervisor 部署配置）"
+  default: true
+
+enable_socketio:
+  type: bool
+  help: "启用 Socket.IO 与任务通知"
+  default: true
+
+enable_login_log:
+  type: bool
+  help: "启用登录日志"
+  default: true
+
+enable_opera_log:
+  type: bool
+  help: "启用操作日志"
+  default: true
+
+enable_password_history:
+  type: bool
+  help: "启用密码历史校验与记录"
+  default: true
+
+enable_login_captcha:
+  type: bool
+  help: "启用登录图形验证码"
+  default: true
+
+enable_plugin_dict:
+  type: bool
+  help: "保留数据字典插件"
+  default: true
+
+enable_plugin_email:
+  type: bool
+  help: "保留邮件插件与邮箱换绑功能"
+  default: true
+
+enable_plugin_notice:
+  type: bool
+  help: "保留通知公告插件"
+  default: true
+
+enable_plugin_oauth2:
+  type: bool
+  help: "保留 OAuth2 社交登录插件"
+  default: true
+
+_message_after_copy: |
+  项目已生成。下一步：
+    cd {{ _copier_conf.dst_path }}
+    cp backend/.env.example backend/.env
+    uv sync
+    uv run fba run

@@ -1,0 +1,22 @@
+from fastapi import APIRouter
+{% if (enable_monitor_online and enable_socketio) or enable_monitor %}
+
+{% endif %}
+{% if enable_monitor_online and enable_socketio %}
+from backend.app.admin.api.v1.monitor.online import router as token_router
+{% endif %}
+{% if enable_monitor %}
+from backend.app.admin.api.v1.monitor.redis import router as redis_router
+from backend.app.admin.api.v1.monitor.server import router as server_router
+{% endif %}
+
+router = APIRouter(prefix='/monitors')
+{% if enable_monitor %}
+
+router.include_router(redis_router, prefix='/redis', tags=['redis监控'])
+router.include_router(server_router, prefix='/server', tags=['服务器监控'])
+{% endif %}
+{% if enable_monitor_online and enable_socketio %}
+
+router.include_router(token_router, prefix='/sessions', tags=['会话监控'])
+{% endif %}

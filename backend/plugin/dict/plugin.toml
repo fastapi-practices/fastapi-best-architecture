@@ -1,0 +1,18 @@
+[plugin]
+summary = "数据字典"
+version = "0.0.8"
+fba_version = ">=2.0.0,<3.0.0"
+description = "通常用于约束前端工程数据展示"
+author = "wu-clan"
+tags = ["other"]
+
+[app]
+extend = "admin"
+
+[api.dict_data]
+prefix = "/dict-datas"
+tags = "系统字典数据"
+
+[api.dict_type]
+prefix = "/dict-types"
+tags = "系统字典类型"

@@ -1,0 +1,13 @@
+from fastapi import APIRouter
+
+from backend.app.admin.api.router import v1 as admin_v1
+{% if enable_task -%}
+from backend.app.task.api.router import v1 as task_v1
+{% endif %}
+
+router = APIRouter()
+
+router.include_router(admin_v1)
+{% if enable_task -%}
+router.include_router(task_v1)
+{% endif -%}
