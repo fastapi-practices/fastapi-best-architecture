@@ -1,19 +1,19 @@
-from importlib.metadata import version
 from typing import Any
 
-from opentelemetry import _logs, metrics, trace
+from opentelemetry import logs, metrics, trace
 from opentelemetry.context import get_current
-from opentelemetry.exporter.otlp.proto.grpc._log_exporter import OTLPLogExporter
+from opentelemetry.exporter.otlp.proto.grpc.log_exporter import OTLPLogExporter
 from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.asyncio import AsyncioInstrumentor
 from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+from opentelemetry.instrumentation.log_utils import std_to_otel
 from opentelemetry.instrumentation.logging import LoggingInstrumentor
+from opentelemetry.instrumentation.logging.handler import LoggingHandler
 from opentelemetry.instrumentation.redis import RedisInstrumentor
-from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor as BaseSQLAlchemyInstrumentor
-from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
-from opentelemetry.sdk._logs._internal import std_to_otel
-from opentelemetry.sdk._logs._internal.export import BatchLogRecordProcessor
+from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
@@ -27,20 +27,6 @@ from backend.common.log import log, request_id_filter
 from backend.core.conf import settings
 from backend.database.db import get_database_engines
 from backend.database.redis import redis_client
-
-
-class SQLAlchemyInstrumentor(BaseSQLAlchemyInstrumentor):
-    """保留依赖检查，仅扩展已验证的 SQLAlchemy 2.1.x 兼容范围"""
-
-    _instance = None
-
-    def instrumentation_dependencies(self) -> tuple[str, ...]:
-        dependencies = tuple(super().instrumentation_dependencies())
-        installed_sqlalchemy = version('sqlalchemy')
-        # 上游 0.66b1 仍声明 sqlalchemy < 2.1.0，2.1.x 实测兼容
-        if dependencies == ('sqlalchemy >= 1.0.0, < 2.1.0',) and installed_sqlalchemy.startswith('2.1.'):
-            return (f'sqlalchemy == {installed_sqlalchemy}',)
-        return dependencies
 
 
 def init_resource(service_name: str) -> Resource:
@@ -102,7 +88,7 @@ def init_logging(resource: Resource) -> None:
     processor = BatchLogRecordProcessor(exporter=exporter)
 
     provider.add_log_record_processor(processor)
-    _logs.set_logger_provider(provider)
+    logs.set_logger_provider(provider)
 
     def otel_log_filter(record: dict[str, Any]) -> bool:
         """保留共享请求 ID，并在格式化前检查 OTEL 日志是否启用"""
@@ -111,7 +97,7 @@ def init_logging(resource: Resource) -> None:
             context=get_current(), severity_number=std_to_otel(record['level'].no)
         )
 
-    otel_logging_handler = LoggingHandler(logger_provider=provider)
+    otel_logging_handler = LoggingHandler(logger_provider=provider, log_code_attributes=True)
     log.add(
         otel_logging_handler,
         level=settings.LOG_STD_LEVEL,

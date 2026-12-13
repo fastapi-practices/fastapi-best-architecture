@@ -4,7 +4,7 @@ from celery.backends.database.session import SessionManager as CelerySessionMana
 
 
 class SessionManager(CelerySessionManager):
-    def __init__(self, engine_callback=None) -> None:  # ruff:ignore[missing-type-function-argument]
+    def __init__(self, engine_callback=None) -> None:  # ruff:ignore[unannotated-parameter]
         super().__init__(engine_callback=engine_callback)
 
         self.prepared = True

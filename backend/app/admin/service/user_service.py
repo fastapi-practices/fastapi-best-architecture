@@ -1,7 +1,6 @@
 from collections.abc import Sequence
 from typing import Any
 
-from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.admin.crud.crud_dept import dept_dao
@@ -25,7 +24,7 @@ from backend.common.i18n import t
 from backend.common.pagination import paging_data
 from backend.common.response.response_code import CustomErrorCode
 from backend.common.security.jwt import jwt_decode
-from backend.common.security.token import get_token, revoke_user_tokens
+from backend.common.security.token import revoke_user_tokens
 from backend.core.conf import settings
 from backend.database.db import async_db_session
 from backend.database.redis import redis_client
@@ -175,55 +174,40 @@ class UserService:
         return count
 
     @staticmethod
-    async def update_permission(*, db: AsyncSession, request: Request, pk: int, type: UserPermissionType) -> int:  # ruff:ignore[complex-structure]
+    async def update_permission(
+        *, db: AsyncSession, current_user: GetUserInfoWithRelationDetail, token: str, pk: int, type: UserPermissionType
+    ) -> int:
         """
         更新用户权限
 
         :param db: 数据库会话
-        :param request: FastAPI 请求对象
+        :param current_user: 当前登录用户
+        :param token: 当前会话令牌
         :param pk: 用户 ID
         :param type: 权限类型
         :return:
         """
+        user = await user_dao.get(db, pk)
+        if not user:
+            raise errors.NotFoundError(msg=t('error.user.not_found'))
+        is_self = pk == current_user.id
+        if is_self and type != UserPermissionType.multi_login:
+            raise errors.ForbiddenError(msg=t('error.user.permission_self'))
+
         match type:
             case UserPermissionType.superuser:
-                user = await user_dao.get(db, pk)
-                if not user:
-                    raise errors.NotFoundError(msg=t('error.user.not_found'))
-                if pk == request.user.id:
-                    raise errors.ForbiddenError(msg=t('error.user.permission_self'))
                 count = await user_dao.set_super(db, pk, is_super=not user.is_superuser)
             case UserPermissionType.staff:
-                user = await user_dao.get(db, pk)
-                if not user:
-                    raise errors.NotFoundError(msg=t('error.user.not_found'))
-                if pk == request.user.id:
-                    raise errors.ForbiddenError(msg=t('error.user.permission_self'))
                 count = await user_dao.set_staff(db, pk, is_staff=not user.is_staff)
             case UserPermissionType.status:
-                user = await user_dao.get(db, pk)
-                if not user:
-                    raise errors.NotFoundError(msg=t('error.user.not_found'))
-                if pk == request.user.id:
-                    raise errors.ForbiddenError(msg=t('error.user.permission_self'))
                 count = await user_dao.set_status(db, pk, 0 if user.status == 1 else 1)
             case UserPermissionType.multi_login:
-                user = await user_dao.get(db, pk)
-                if not user:
-                    raise errors.NotFoundError(msg=t('error.user.not_found'))
-                multi_login = user.is_multi_login if pk != request.user.id else request.user.is_multi_login
-                new_multi_login = not multi_login
+                new_multi_login = not (current_user.is_multi_login if is_self else user.is_multi_login)
                 count = await user_dao.set_multi_login(db, pk, multi_login=new_multi_login)
-                token = get_token(request)
-                token_payload = jwt_decode(token)
-                if pk == request.user.id:
-                    # 系统管理员修改自身时，除当前 token 外，其他 token 失效
-                    if not new_multi_login:
-                        await revoke_user_tokens(user.id, exclude_session_uuid=token_payload.session_uuid)
-                else:
-                    # 系统管理员修改他人时，他人 token 全部失效
-                    if not new_multi_login:
-                        await revoke_user_tokens(user.id)
+                if not new_multi_login:
+                    # 关闭多端登录时，仅在修改自身权限时保留当前会话
+                    exclude_session_uuid = jwt_decode(token).session_uuid if is_self else None
+                    await revoke_user_tokens(user.id, exclude_session_uuid=exclude_session_uuid)
             case _:
                 raise errors.RequestError(msg=t('error.user.permission_type_not_found'))
 

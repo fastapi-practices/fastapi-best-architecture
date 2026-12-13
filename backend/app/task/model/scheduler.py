@@ -54,12 +54,12 @@ class TaskScheduler(Base):
     _update_tasks: ClassVar[set[asyncio.Task]] = set()
 
     @staticmethod
-    def before_insert_or_update(mapper, connection, target) -> None:  # ruff:ignore[missing-type-function-argument]
+    def before_insert_or_update(mapper, connection, target) -> None:  # ruff:ignore[unannotated-parameter]
         if target.expire_seconds is not None and target.expire_time:
             raise errors.ConflictError(msg='expires 和 expire_seconds 只能设置一个')
 
     @classmethod
-    def changed(cls, mapper, connection, target) -> None:  # ruff:ignore[missing-type-function-argument]
+    def changed(cls, mapper, connection, target) -> None:  # ruff:ignore[unannotated-parameter]
         if not target.no_changes:
             cls.update_changed(mapper, connection, target)
 
@@ -69,7 +69,7 @@ class TaskScheduler(Base):
         await redis_client.set(f'{settings.CELERY_REDIS_PREFIX}:last_update', timezone.to_str(now))
 
     @classmethod
-    def update_changed(cls, mapper, connection, target) -> None:  # ruff:ignore[missing-type-function-argument]
+    def update_changed(cls, mapper, connection, target) -> None:  # ruff:ignore[unannotated-parameter]
         task = asyncio.create_task(cls.update_changed_async())
         cls._update_tasks.add(task)
         task.add_done_callback(cls._update_tasks.discard)

@@ -48,7 +48,7 @@ class Task(MappedBase):
         return f'<Task {self.task_id} state: {self.status}>'
 
     @classmethod
-    def configure(cls, schema=None, name=None) -> None:  # ruff:ignore[missing-type-function-argument]
+    def configure(cls, schema=None, name=None) -> None:  # ruff:ignore[unannotated-parameter]
         cls.__table__.schema = schema
         cls.id.default.schema = schema
         cls.__table__.name = name or cls.__tablename__
@@ -97,7 +97,7 @@ class TaskSet(MappedBase):
     result = sa.Column(sa.LargeBinary, nullable=True)
     date_done = sa.Column(sa.DateTime(timezone=True), default=timezone.now, nullable=True)
 
-    def __init__(self, taskset_id, result) -> None:  # ruff:ignore[missing-type-function-argument]
+    def __init__(self, taskset_id, result) -> None:  # ruff:ignore[unannotated-parameter]
         self.taskset_id = taskset_id
         self.result = result
 
@@ -112,7 +112,7 @@ class TaskSet(MappedBase):
         return f'<TaskSet: {self.taskset_id}>'
 
     @classmethod
-    def configure(cls, schema=None, name=None) -> None:  # ruff:ignore[missing-type-function-argument]
+    def configure(cls, schema=None, name=None) -> None:  # ruff:ignore[unannotated-parameter]
         cls.__table__.schema = schema
         cls.id.default.schema = schema
         cls.__table__.name = name or cls.__tablename__
