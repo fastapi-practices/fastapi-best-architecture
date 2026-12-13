@@ -4,11 +4,11 @@ from backend.common.context import ctx
 from backend.common.enums import MethodType, StatusType
 from backend.common.exception import errors
 from backend.common.i18n import t
-from backend.common.security.jwt import DependsJwtAuth
+from backend.common.security.jwt import CurrentToken
 from backend.core.conf import settings
 
 
-async def rbac_verify(request: Request, _token: str = DependsJwtAuth) -> None:  # ruff:ignore[complex-structure]
+async def rbac_verify(request: Request, _token: CurrentToken) -> None:  # ruff:ignore[complex-structure]
     """
     RBAC 权限校验（鉴权顺序很重要，谨慎修改）
 

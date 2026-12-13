@@ -15,7 +15,7 @@ from backend.app.admin.schema.user import (
 from backend.app.admin.service.user_service import user_service
 from backend.common.pagination import DependsPagination, PageData
 from backend.common.response.response_schema import ResponseModel, ResponseSchemaModel, response_base
-from backend.common.security.jwt import DependsJwtAuth, DependsSuperUser
+from backend.common.security.jwt import CurrentToken, DependsSuperUser
 from backend.common.security.permission import RequestPermission
 from backend.common.security.rbac import DependsRBAC
 from backend.database.db import CurrentSession, CurrentSessionTransaction
@@ -23,13 +23,13 @@ from backend.database.db import CurrentSession, CurrentSessionTransaction
 router = APIRouter()
 
 
-@router.get('/me', summary='获取当前用户信息', dependencies=[DependsJwtAuth])
+@router.get('/me', summary='获取当前用户信息', dependencies=[CurrentToken])
 async def get_current_user(request: Request) -> ResponseSchemaModel[GetCurrentUserInfoWithRelationDetail]:
     data = request.user.model_dump()
     return response_base.success(data=data)
 
 
-@router.get('/{pk}', summary='获取用户信息', dependencies=[DependsJwtAuth])
+@router.get('/{pk}', summary='获取用户信息', dependencies=[CurrentToken])
 async def get_userinfo(
     db: CurrentSession,
     pk: Annotated[int, Path(description='用户 ID')],
@@ -38,7 +38,7 @@ async def get_userinfo(
     return response_base.success(data=data)
 
 
-@router.get('/{pk}/roles', summary='获取用户所有角色', dependencies=[DependsJwtAuth])
+@router.get('/{pk}/roles', summary='获取用户所有角色', dependencies=[CurrentToken])
 async def get_user_roles(
     db: CurrentSession, pk: Annotated[int, Path(description='用户 ID')]
 ) -> ResponseSchemaModel[list[GetRoleDetail]]:
@@ -50,7 +50,7 @@ async def get_user_roles(
     '',
     summary='分页获取所有用户',
     dependencies=[
-        DependsJwtAuth,
+        CurrentToken,
         DependsPagination,
     ],
 )
@@ -93,16 +93,17 @@ async def update_user(
 async def update_user_permission(
     db: CurrentSessionTransaction,
     request: Request,
+    token: CurrentToken,
     pk: Annotated[int, Path(description='用户 ID')],
     query: Annotated[UpdateUserPermissionQueryParam, Query()],
 ) -> ResponseModel:
-    count = await user_service.update_permission(db=db, request=request, pk=pk, type=query.type)
+    count = await user_service.update_permission(db=db, current_user=request.user, token=token, pk=pk, type=query.type)
     if count > 0:
         return response_base.success()
     return response_base.fail()
 
 
-@router.put('/me/password', summary='更新当前用户密码', dependencies=[DependsJwtAuth])
+@router.put('/me/password', summary='更新当前用户密码', dependencies=[CurrentToken])
 async def update_user_password(
     db: CurrentSessionTransaction, request: Request, obj: ResetPasswordParam
 ) -> ResponseModel:
@@ -124,7 +125,7 @@ async def reset_user_password(
     return response_base.fail()
 
 
-@router.put('/me/nickname', summary='更新当前用户昵称', dependencies=[DependsJwtAuth])
+@router.put('/me/nickname', summary='更新当前用户昵称', dependencies=[CurrentToken])
 async def update_user_nickname(
     db: CurrentSessionTransaction,
     request: Request,
@@ -136,7 +137,7 @@ async def update_user_nickname(
     return response_base.fail()
 
 
-@router.put('/me/avatar', summary='更新当前用户头像', dependencies=[DependsJwtAuth])
+@router.put('/me/avatar', summary='更新当前用户头像', dependencies=[CurrentToken])
 async def update_user_avatar(
     db: CurrentSessionTransaction,
     request: Request,
@@ -148,7 +149,7 @@ async def update_user_avatar(
     return response_base.fail()
 
 
-@router.put('/me/email', summary='更新当前用户邮箱', dependencies=[DependsJwtAuth])
+@router.put('/me/email', summary='更新当前用户邮箱', dependencies=[CurrentToken])
 async def update_user_email(
     db: CurrentSessionTransaction,
     request: Request,

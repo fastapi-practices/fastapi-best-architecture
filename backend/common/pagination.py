@@ -4,9 +4,9 @@ from collections.abc import Sequence
 from math import ceil
 from typing import TYPE_CHECKING, Any
 
-from fastapi import Depends, Query
-from fastapi_pagination import pagination_ctx
-from fastapi_pagination.bases import AbstractPage, AbstractParams, RawParams
+from fastapi import Depends
+from fastapi_pagination import Params, pagination_ctx
+from fastapi_pagination.bases import AbstractPage
 from fastapi_pagination.cursor import CursorParams
 from fastapi_pagination.ext.sqlalchemy import apaginate
 from fastapi_pagination.links.bases import create_links
@@ -19,23 +19,17 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
-class _CustomPageParams(BaseModel, AbstractParams):
+class _CustomPageParams(Params):
     """自定义分页参数"""
 
-    page: int = Query(1, ge=1, description='页码')
-    size: int = Query(20, gt=0, le=200, description='每页数量')
-
-    def to_raw_params(self) -> RawParams:
-        return RawParams(
-            limit=self.size,
-            offset=self.size * (self.page - 1),
-        )
+    page: int = Field(1, ge=1, description='页码')
+    size: int = Field(20, gt=0, le=200, description='每页数量')
 
 
 class _CustomCursorParams(CursorParams):
     """自定义游标分页参数"""
 
-    size: int = Query(50, ge=1, le=200, description='每页数量')
+    size: int = Field(50, ge=1, le=200, description='每页数量')
 
 
 class _Links(BaseModel):

@@ -129,9 +129,10 @@ def jwt_authentication_verify(
 
 # JWT 依赖注入
 DependsJwtAuth = Depends(jwt_authentication_verify)
+type CurrentToken = Annotated[str, DependsJwtAuth]
 
 
-def superuser_verify(request: Request, _token: str = DependsJwtAuth) -> bool:
+def superuser_verify(request: Request, _token: CurrentToken) -> bool:
     """
     验证当前用户超级管理员权限
 
