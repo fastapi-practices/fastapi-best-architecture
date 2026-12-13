@@ -86,7 +86,7 @@ def run_await[T](coro: Callable[..., Awaitable[T]] | Callable[..., Coroutine[Any
     """将协程包装在函数中，直到它执行完为止"""
 
     @wraps(coro)
-    def wrapped(*args, **kwargs):  # ruff:ignore[missing-return-type-private-function]
+    def wrapped(*args, **kwargs):  # ruff:ignore[missing-return-annotation-for-private-function]
         inner = coro(*args, **kwargs)
         if not asyncio.iscoroutine(inner) and not asyncio.isfuture(inner):
             raise TypeError(f'预期为协程或 Future，实际为 {type(inner)}')

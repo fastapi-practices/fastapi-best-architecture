@@ -40,7 +40,7 @@ async def get_google_oauth2_url() -> ResponseSchemaModel[str]:
     description='google 授权后，自动重定向到当前地址并获取用户信息，通过用户信息自动创建系统用户',
     dependencies=[Depends(rate_limit('5/minute'))],
 )
-async def google_oauth2_callback(  # ruff:ignore[missing-return-type-undocumented-public-function]
+async def google_oauth2_callback(  # ruff:ignore[missing-return-annotation-for-public-function]
     db: CurrentSessionTransaction,
     response: Response,
     background_tasks: BackgroundTasks,

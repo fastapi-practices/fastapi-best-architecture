@@ -264,7 +264,7 @@ async def init(db: AsyncSession, redis: RedisCli) -> None:
         console.warning('已取消初始化操作')
 
 
-def run(host: str, port: int, reload: bool, workers: int) -> None:  # ruff:ignore[boolean-type-hint-positional-argument]
+def run(host: str, port: int, reload: bool, workers: int) -> None:  # ruff:ignore[boolean-annotated-positional-parameter]
     """启动 API 服务"""
     url = f'http://{host}:{port}'
     docs_url = url + settings.FASTAPI_DOCS_URL
@@ -346,8 +346,8 @@ def run_celery_flower(port: int, basic_auth: str, *, read_only: bool = True) -> 
 async def install_plugin(  # ruff:ignore[complex-structure]
     path: str | None,
     repo_url: str | None,
-    frontend: bool,  # ruff:ignore[boolean-type-hint-positional-argument]
-    no_sql: bool,  # ruff:ignore[boolean-type-hint-positional-argument]
+    frontend: bool,  # ruff:ignore[boolean-annotated-positional-parameter]
+    no_sql: bool,  # ruff:ignore[boolean-annotated-positional-parameter]
     pk_type: PrimaryKeyType,
     *,
     dry_run: bool = False,

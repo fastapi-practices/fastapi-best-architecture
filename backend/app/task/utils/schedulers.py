@@ -43,7 +43,7 @@ logger = get_logger('fba.schedulers')
 class ModelEntry(ScheduleEntry):
     """任务调度实体"""
 
-    def __init__(self, model: TaskScheduler, app=None) -> None:  # ruff:ignore[missing-type-function-argument, complex-structure]
+    def __init__(self, model: TaskScheduler, app=None) -> None:  # ruff:ignore[unannotated-parameter, complex-structure]
         super().__init__(
             app=app or current_app._get_current_object(),
             name=model.name,
@@ -129,7 +129,7 @@ class ModelEntry(ScheduleEntry):
 
         return self.schedule.is_due(self.last_run_at)
 
-    def __next__(self):  # ruff:ignore[missing-return-type-special-method]
+    def __next__(self):  # ruff:ignore[missing-return-annotation-for-special-method]
         self.model.last_run_time = timezone.now()
         self.model.total_run_count += 1
         self.model.no_changes = True
@@ -161,7 +161,7 @@ class ModelEntry(ScheduleEntry):
                 logger.warning(f'任务 {self.model.name} 不存在，跳过更新')
 
     @classmethod
-    async def from_entry(cls, name, app=None, **entry) -> ModelEntry:  # ruff:ignore[missing-type-function-argument]
+    async def from_entry(cls, name, app=None, **entry) -> ModelEntry:  # ruff:ignore[unannotated-parameter]
         """保存或更新本地任务调度"""
         async with async_db_session.begin() as db:
             stmt = select(TaskScheduler).where(TaskScheduler.name == name, TaskScheduler.deleted == 0)
@@ -307,7 +307,7 @@ class DatabaseScheduler(Scheduler):
             return False
         return super().schedules_equal(*args, **kwargs)
 
-    def reserve(self, entry):  # ruff:ignore[missing-type-function-argument, missing-return-type-undocumented-public-function]
+    def reserve(self, entry):  # ruff:ignore[unannotated-parameter, missing-return-annotation-for-public-function]
         """重写父函数"""
         new_entry = next(entry)
         # 需要按名称存储条目，因为条目可能会发生变化
@@ -441,7 +441,7 @@ class DatabaseScheduler(Scheduler):
 
 
 @beat_init.connect
-def acquire_distributed_beat_lock(sender=None, **kwargs) -> None:  # ruff:ignore[missing-type-function-argument]
+def acquire_distributed_beat_lock(sender=None, **kwargs) -> None:  # ruff:ignore[unannotated-parameter]
     """
     尝试在启动时获取锁
 

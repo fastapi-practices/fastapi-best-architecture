@@ -51,7 +51,7 @@ class DatabaseBackend(BaseBackend):
     task_cls = Task
     taskset_cls = TaskSet
 
-    def __init__(self, dburi=None, engine_options=None, url=None, **kwargs) -> None:  # ruff:ignore[missing-type-function-argument]
+    def __init__(self, dburi=None, engine_options=None, url=None, **kwargs) -> None:  # ruff:ignore[unannotated-parameter]
         # The `url` argument was added later and is used by
         # the app to set backend by url (celery.app.backends.by_url)
         super().__init__(expires_type=maybe_timedelta, url=url, **kwargs)
@@ -92,7 +92,7 @@ class DatabaseBackend(BaseBackend):
             engine_callback = symbol_by_name(engine_callback)
         if engine_callback is not None and not callable(engine_callback):
             raise ImproperlyConfigured(
-                'database_engine_callback must be callable, got {!r}'.format(  # ruff:ignore[f-string]
+                'database_engine_callback must be callable, got {!r}'.format(  # ruff:ignore[str-format]
                     engine_callback
                 )
             )
@@ -106,24 +106,24 @@ class DatabaseBackend(BaseBackend):
     def extended_result(self) -> bool:
         return self.app.conf.find_value_for_key('extended', 'result')
 
-    def exception_safe_to_retry(self, exc) -> bool:  # ruff:ignore[missing-type-function-argument]
+    def exception_safe_to_retry(self, exc) -> bool:  # ruff:ignore[unannotated-parameter]
         return isinstance(exc, RETRYABLE_DB_ERRORS)
 
-    def on_backend_retryable_error(self, exc) -> None:  # ruff:ignore[missing-type-function-argument]
+    def on_backend_retryable_error(self, exc) -> None:  # ruff:ignore[unannotated-parameter]
         self.session_manager.invalidate(self.url)
 
     def _create_tables(self) -> None:
         """Create the task and taskset tables."""
         self._ensure_retryable(self.ResultSession)
 
-    def ResultSession(self, session_manager=None) -> Session:  # ruff:ignore[invalid-function-name, missing-type-function-argument]
+    def ResultSession(self, session_manager=None) -> Session:  # ruff:ignore[non-lowercase-function-name, unannotated-parameter]
         if session_manager is None:
             session_manager = self.session_manager
         return session_manager.session_factory(
             dburi=self.url, short_lived_sessions=self.short_lived_sessions, **self.engine_options
         )
 
-    def _query_task(self, session, task_id, for_update=False):  # ruff:ignore[missing-type-function-argument, missing-return-type-private-function, boolean-default-value-positional-argument]
+    def _query_task(self, session, task_id, for_update=False):  # ruff:ignore[unannotated-parameter, missing-return-annotation-for-private-function, boolean-positional-parameter-default]
         """Query task by id, falling back to deferring missing columns from database."""
         query = session.query(self.task_cls)
         if for_update:
@@ -144,7 +144,7 @@ class DatabaseBackend(BaseBackend):
                 return tasks and tasks[0]
             raise
 
-    def _store_result(self, task_id, result, state, traceback=None, request=None, **kwargs) -> None:  # ruff:ignore[missing-type-function-argument]
+    def _store_result(self, task_id, result, state, traceback=None, request=None, **kwargs) -> None:  # ruff:ignore[unannotated-parameter]
         """Store return value and state of an executed task."""
         session = self.ResultSession()
         with session_cleanup(session):
@@ -171,7 +171,7 @@ class DatabaseBackend(BaseBackend):
             flag_modified(task, 'status')
             session.commit()
 
-    def _update_result(self, task, result, state, traceback=None, request=None) -> None:  # ruff:ignore[missing-type-function-argument]
+    def _update_result(self, task, result, state, traceback=None, request=None) -> None:  # ruff:ignore[unannotated-parameter]
 
         meta = self._get_result_meta(
             result=ensure_bytes(self.encode(result)),
@@ -200,9 +200,9 @@ class DatabaseBackend(BaseBackend):
         if hasattr(task, 'children') and 'children' in self.task_cls.__table__.columns:
             children = meta.get('children')
             if children:
-                setattr(task, 'children', ensure_bytes(self.encode(children)))  # ruff:ignore[set-attr-with-constant]
+                setattr(task, 'children', ensure_bytes(self.encode(children)))  # ruff:ignore[setattr-with-constant]
             else:
-                setattr(task, 'children', None)  # ruff:ignore[set-attr-with-constant]
+                setattr(task, 'children', None)  # ruff:ignore[setattr-with-constant]
         if hasattr(task, 'stamps') and 'stamps' in self.task_cls.__table__.columns:
             stamped_headers = meta.get('stamped_headers')
             if stamped_headers:
@@ -211,11 +211,11 @@ class DatabaseBackend(BaseBackend):
                     'stamped_headers': stamped_headers,
                     'stamps': stamps_data,
                 }
-                setattr(task, 'stamps', ensure_bytes(self.encode(stamps_info)))  # ruff:ignore[set-attr-with-constant]
+                setattr(task, 'stamps', ensure_bytes(self.encode(stamps_info)))  # ruff:ignore[setattr-with-constant]
             elif getattr(task, 'stamps', None) is None:
-                setattr(task, 'stamps', None)  # ruff:ignore[set-attr-with-constant]
+                setattr(task, 'stamps', None)  # ruff:ignore[setattr-with-constant]
 
-    def _get_task_meta_for(self, task_id):  # ruff:ignore[missing-type-function-argument, missing-return-type-private-function]
+    def _get_task_meta_for(self, task_id):  # ruff:ignore[unannotated-parameter, missing-return-annotation-for-private-function]
         """Get task meta-data for a task by id."""
         session = self.ResultSession()
         with session_cleanup(session):
@@ -245,7 +245,7 @@ class DatabaseBackend(BaseBackend):
                     pass
             return self.meta_from_decoded(data)
 
-    def _decode_stored_result(self, payload):  # ruff:ignore[missing-type-function-argument, missing-return-type-private-function]
+    def _decode_stored_result(self, payload):  # ruff:ignore[unannotated-parameter, missing-return-annotation-for-private-function]
         """Decode a value stored in the ``result`` column.
 
         Rows written before the fix for celery/celery#3025 always stored a
@@ -275,19 +275,19 @@ class DatabaseBackend(BaseBackend):
             )
             return pickle.loads(payload)
 
-    def task_result_exists(self, task_id) -> bool:  # ruff:ignore[missing-type-function-argument]
+    def task_result_exists(self, task_id) -> bool:  # ruff:ignore[unannotated-parameter]
         """Check if a result exists in the database for the given task ID.
 
         .. versionadded:: 5.7.0
         """
         return self._ensure_retryable(self._task_result_exists, task_id=task_id)
 
-    def _task_result_exists(self, task_id) -> bool:  # ruff:ignore[missing-type-function-argument]
+    def _task_result_exists(self, task_id) -> bool:  # ruff:ignore[unannotated-parameter]
         session = self.ResultSession()
         with session_cleanup(session):
             return session.query(self.task_cls).filter(self.task_cls.task_id == task_id).first() is not None
 
-    def _save_group(self, group_id, result):  # ruff:ignore[missing-type-function-argument, missing-return-type-private-function]
+    def _save_group(self, group_id, result):  # ruff:ignore[unannotated-parameter, missing-return-annotation-for-private-function]
         """Store the result of an executed group."""
         session = self.ResultSession()
         with session_cleanup(session):
@@ -298,7 +298,7 @@ class DatabaseBackend(BaseBackend):
             session.commit()
             return result
 
-    def _restore_group(self, group_id):  # ruff:ignore[missing-type-function-argument, missing-return-type-private-function]
+    def _restore_group(self, group_id):  # ruff:ignore[unannotated-parameter, missing-return-annotation-for-private-function]
         """Get meta-data for group by id."""
         session = self.ResultSession()
         with session_cleanup(session):
@@ -309,7 +309,7 @@ class DatabaseBackend(BaseBackend):
                 data['result'] = value if value is None else result_from_tuple(value, self.app)
                 return data
 
-    def _delete_group(self, group_id) -> None:  # ruff:ignore[missing-type-function-argument]
+    def _delete_group(self, group_id) -> None:  # ruff:ignore[unannotated-parameter]
         """Delete meta-data for group by id."""
         session = self.ResultSession()
         with session_cleanup(session):
@@ -317,7 +317,7 @@ class DatabaseBackend(BaseBackend):
             session.flush()
             session.commit()
 
-    def _forget(self, task_id) -> None:  # ruff:ignore[missing-type-function-argument]
+    def _forget(self, task_id) -> None:  # ruff:ignore[unannotated-parameter]
         """Forget about result."""
         session = self.ResultSession()
         with session_cleanup(session):
@@ -340,7 +340,7 @@ class DatabaseBackend(BaseBackend):
             session.query(self.taskset_cls).filter(self.taskset_cls.date_done < (now - expires)).delete()
             session.commit()
 
-    def __reduce__(self, args=(), kwargs=None):  # ruff:ignore[missing-type-function-argument, missing-return-type-special-method]
-        kwargs = {} if not kwargs else kwargs  # ruff:ignore[if-expr-with-twisted-arms]
+    def __reduce__(self, args=(), kwargs=None):  # ruff:ignore[unannotated-parameter, missing-return-annotation-for-special-method]
+        kwargs = {} if not kwargs else kwargs  # ruff:ignore[if-expr-with-negated-else-as-condition]
         kwargs.update({'dburi': self.url, 'expires': self.expires, 'engine_options': self.engine_options})
         return super().__reduce__(args, kwargs)

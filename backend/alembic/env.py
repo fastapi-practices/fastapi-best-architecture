@@ -67,7 +67,7 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
-    def process_revision_directives(context, revision, directives) -> None:  # ruff:ignore[missing-type-function-argument]
+    def process_revision_directives(context, revision, directives) -> None:  # ruff:ignore[unannotated-parameter]
         """当迁移无变化时，不生成迁移记录"""
         if config.cmd_opts.autogenerate:
             script = directives[0]

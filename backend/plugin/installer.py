@@ -292,7 +292,7 @@ def remove_plugin(plugin_dir: os.PathLike) -> None:
     """
     import shutil
 
-    def _on_error(func, path, _exc_info) -> None:  # ruff:ignore[missing-type-function-argument]
+    def _on_error(func, path, _exc_info) -> None:  # ruff:ignore[unannotated-parameter]
         os.chmod(path, stat.S_IWRITE)
         func(path)
 
