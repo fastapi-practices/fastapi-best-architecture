@@ -73,7 +73,7 @@ class OperaLogService:
 
     @staticmethod
     async def delete_expired(*, db: AsyncSession) -> int:
-        """删除一批过期操作日志，返回删除的记录数"""
+        """删除一批过期操作日志"""
         before = timezone.now() - timedelta(days=settings.OPERA_LOG_RETENTION_DAYS)
         return await opera_log_dao.delete_before(db, before, limit=settings.LOG_DELETE_BATCH_SIZE)
 
