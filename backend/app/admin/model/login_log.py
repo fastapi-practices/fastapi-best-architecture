@@ -12,6 +12,7 @@ class LoginLog(DataClassBase):
     """登录日志表"""
 
     __tablename__ = 'sys_login_log'
+    __table_args__ = (sa.Index('ix_sys_login_log_created_time_id', 'created_time', 'id'),)
 
     id: Mapped[id_key] = mapped_column(init=False)
     user_uuid: Mapped[str] = mapped_column(sa.String(64), comment='用户UUID')

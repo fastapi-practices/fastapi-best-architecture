@@ -1,4 +1,6 @@
-from sqlalchemy import Select
+from datetime import datetime
+
+from sqlalchemy import Select, select
 from sqlalchemy import delete as sa_delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy_crud_plus import CRUDPlus
@@ -60,15 +62,29 @@ class CRUDOperaLog(CRUDPlus[OperaLog]):
         """
         return await self.delete_model_by_column(db, allow_multiple=True, id__in=pks)
 
-    @staticmethod
-    async def delete_all(db: AsyncSession) -> None:
+    async def delete_before(self, db: AsyncSession, before: datetime, *, limit: int | None = None) -> int:
         """
-        删除所有日志
+        删除指定时间前的操作日志，定时清理通过限量子查询锁定一批记录并跳过已锁定的行
 
         :param db: 数据库会话
+        :param before: 入库时间上界（不含）
+        :param limit: 每批删除数量，手动清空时不限制
         :return:
         """
-        await db.execute(sa_delete(OperaLog))
+        if limit is None:
+            return await self.delete_model_by_column(db, allow_multiple=True, created_time__lt=before)
+
+        ids = (
+            select(OperaLog.id)
+            .where(OperaLog.created_time < before)
+            .order_by(OperaLog.created_time, OperaLog.id)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+        result = await db.execute(
+            sa_delete(OperaLog).where(OperaLog.id.in_(ids)).execution_options(synchronize_session=False)
+        )
+        return result.rowcount
 
 
 opera_log_dao: CRUDOperaLog = CRUDOperaLog(OperaLog)

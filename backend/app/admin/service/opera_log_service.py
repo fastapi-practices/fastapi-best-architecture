@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -5,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.admin.crud.crud_opera_log import opera_log_dao
 from backend.app.admin.schema.opera_log import CreateOperaLogParam, DeleteOperaLogParam
 from backend.common.pagination import paging_data
+from backend.core.conf import settings
+from backend.utils.timezone import timezone
 
 
 class OperaLogService:
@@ -66,7 +69,13 @@ class OperaLogService:
         :param db: 数据库会话
         :return:
         """
-        await opera_log_dao.delete_all(db)
+        await opera_log_dao.delete_before(db, timezone.now())
+
+    @staticmethod
+    async def delete_expired(*, db: AsyncSession) -> int:
+        """删除一批过期操作日志，返回删除的记录数"""
+        before = timezone.now() - timedelta(days=settings.OPERA_LOG_RETENTION_DAYS)
+        return await opera_log_dao.delete_before(db, before, limit=settings.LOG_DELETE_BATCH_SIZE)
 
 
 opera_log_service: OperaLogService = OperaLogService()

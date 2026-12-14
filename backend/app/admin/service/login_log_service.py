@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,7 +8,9 @@ from backend.app.admin.schema.login_log import CreateLoginLogParam, DeleteLoginL
 from backend.common.context import ctx
 from backend.common.log import log
 from backend.common.pagination import paging_data
+from backend.core.conf import settings
 from backend.database.db import async_db_session
+from backend.utils.timezone import timezone
 
 
 class LoginLogService:
@@ -84,7 +86,13 @@ class LoginLogService:
     @staticmethod
     async def delete_all(*, db: AsyncSession) -> None:
         """清空所有登录日志"""
-        await login_log_dao.delete_all(db)
+        await login_log_dao.delete_before(db, timezone.now())
+
+    @staticmethod
+    async def delete_expired(*, db: AsyncSession) -> int:
+        """删除一批过期登录日志，返回删除的记录数"""
+        before = timezone.now() - timedelta(days=settings.LOGIN_LOG_RETENTION_DAYS)
+        return await login_log_dao.delete_before(db, before, limit=settings.LOG_DELETE_BATCH_SIZE)
 
 
 login_log_service: LoginLogService = LoginLogService()

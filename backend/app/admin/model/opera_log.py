@@ -14,6 +14,7 @@ class OperaLog(DataClassBase):
     """操作日志表"""
 
     __tablename__ = 'sys_opera_log'
+    __table_args__ = (sa.Index('ix_sys_opera_log_created_time_id', 'created_time', 'id'),)
 
     id: Mapped[id_key] = mapped_column(init=False)
     trace_id: Mapped[str] = mapped_column(sa.String(32), comment='请求跟踪 ID')

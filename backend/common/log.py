@@ -1,16 +1,15 @@
 import inspect
 import logging
-import os
 import re
 import sys
 
+from datetime import timedelta
 from typing import Any
 
 from loguru import logger
 
 from backend.core.conf import settings
 from backend.core.path_conf import LOG_DIR
-from backend.utils.timezone import timezone
 from backend.utils.trace_id import get_request_trace_id
 
 
@@ -112,46 +111,32 @@ def setup_logging() -> None:
 
 def set_custom_logfile() -> None:
     """设置自定义日志文件"""
-    if not os.path.exists(LOG_DIR):
-        os.mkdir(LOG_DIR)
-
-    # 日志文件
-    log_access_file = LOG_DIR / settings.LOG_ACCESS_FILENAME
-    log_error_file = LOG_DIR / settings.LOG_ERROR_FILENAME
-
-    # 日志压缩回调
-    def compression(filepath: str) -> str:
-        filename = filepath.split(os.sep)[-1]
-        original_filename = filename.split('.')[0]
-        if '-' in original_filename:
-            return str(LOG_DIR / f'{original_filename}.log')
-        return str(LOG_DIR / f'{original_filename}_{timezone.now().strftime("%Y-%m-%d")}.log')
-
     # 日志文件通用配置
     # https://loguru.readthedocs.io/en/stable/api/logger.html#loguru._logger.Logger.add
     log_config: dict[str, Any] = {
         'format': default_formatter,
         'enqueue': True,
-        'rotation': '00:00',
-        'retention': '7 days',
-        'compression': lambda filepath: os.rename(filepath, compression(filepath)),
+        'rotation': ['00:00', settings.LOG_FILE_ROTATION_SIZE],
+        'compression': 'gz',
     }
 
-    # 标准输出文件
-    logger.add(
-        str(log_access_file),
-        level=settings.LOG_FILE_ACCESS_LEVEL,
-        filter=lambda record: record['level'].no <= 25,
-        backtrace=False,
-        diagnose=False,
-        **log_config,
-    )
+    if settings.LOG_FILE_ACCESS_ENABLE:
+        logger.add(
+            LOG_DIR / settings.LOG_ACCESS_FILENAME,
+            level=settings.LOG_FILE_ACCESS_LEVEL,
+            filter=lambda record: record['level'].no <= 25 and request_id_filter(record),
+            retention=timedelta(days=settings.LOG_FILE_ACCESS_RETENTION_DAYS),
+            backtrace=False,
+            diagnose=False,
+            **log_config,
+        )
 
     # 标准错误文件
     logger.add(
-        str(log_error_file),
+        LOG_DIR / settings.LOG_ERROR_FILENAME,
         level=settings.LOG_FILE_ERROR_LEVEL,
-        filter=lambda record: record['level'].no >= 30,
+        filter=lambda record: record['level'].no >= 30 and request_id_filter(record),
+        retention=timedelta(days=settings.LOG_FILE_ERROR_RETENTION_DAYS),
         backtrace=True,
         diagnose=True,
         **log_config,

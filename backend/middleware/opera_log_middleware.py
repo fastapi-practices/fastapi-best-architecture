@@ -41,7 +41,9 @@ class OperaLogMiddleware(BaseHTTPMiddleware):
         """
         path = request.url.path
         method = request.method
-        args = await self.get_request_args(request)
+        should_log_access = path.startswith(settings.FASTAPI_API_V1_PATH)
+        should_log_opera = should_log_access and method != 'OPTIONS' and path not in settings.OPERA_LOG_PATH_EXCLUDE
+        args = await self.get_request_args(request) if should_log_opera else None
         code = 200
         msg = 'Success'
         status = StatusType.enable
@@ -51,8 +53,6 @@ class OperaLogMiddleware(BaseHTTPMiddleware):
             username = request.user.username
         except AttributeError:
             username = None
-
-        should_log_opera = path.startswith(settings.FASTAPI_API_V1_PATH) and path not in settings.OPERA_LOG_PATH_EXCLUDE
 
         try:
             response = await call_next(request)
@@ -86,11 +86,11 @@ class OperaLogMiddleware(BaseHTTPMiddleware):
             log.debug(f'请求地址：[{ctx.ip}]')
             log.debug(f'请求参数：{args}')
 
-            if request.method != 'OPTIONS':
+            if method != 'OPTIONS':
                 log.debug('<-- 请求结束')
-            if path.startswith(settings.FASTAPI_API_V1_PATH):
+            if should_log_access:
                 log.info(f'{ctx.ip: <15} | {method: <8} | {code!s: <6} | {path} | {elapsed:.3f}ms')
-            if should_log_opera and request.method != 'OPTIONS':
+            if should_log_opera:
                 opera_log_in = CreateOperaLogParam(
                     trace_id=get_request_trace_id(),
                     username=username,
