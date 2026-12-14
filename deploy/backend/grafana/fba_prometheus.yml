@@ -8,3 +8,10 @@
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+
+# 时间和容量限制任一达到即开始清理旧数据块
+storage:
+  tsdb:
+    retention:
+      time: 15d
+      size: 10GB

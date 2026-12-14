@@ -16,6 +16,7 @@ _PROMETHEUS_QUEUE_BATCH_DEQUEUE_COST_TIME_HISTOGRAM = Histogram(
     name='fba_queue_batch_dequeue_cost_time',
     documentation='项目内部异步队列批量消费耗时（ms）',
     labelnames=['app_name', 'queue_name'],
+    buckets=(0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000),
 )
 
 _PROMETHEUS_QUEUE_EXCEPTION_COUNTER = Counter(

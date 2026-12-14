@@ -14,7 +14,8 @@ providers:
     orgId: 1
     type: file
     disableDeletion: true
-    editable: false
+    # 挂载目录不一定能传递文件系统事件，使用轮询同步变更
+    updateIntervalSeconds: 30
     allowUiUpdates: false
     options:
       path: /etc/grafana/dashboards

@@ -32,23 +32,16 @@ otelcol.receiver.otlp "default" {
 // 将多个遥测数据项合并成批次，提高传输效率
 otelcol.processor.batch "default" {
   output {
-    logs    = [otelcol.exporter.loki.default.input]
+    logs    = [otelcol.exporter.otlphttp.loki.input]
     metrics = [otelcol.exporter.prometheus.default.input]
     traces  = [otelcol.exporter.otlp.tempo.input]
   }
 }
 
-// Loki 导出器配置
-// 将日志数据发送到 Grafana Loki
-otelcol.exporter.loki "default" {
-  forward_to = [loki.write.loki_server.receiver]
-}
-
-// Loki 写入组件
-// 负责将日志数据推送到 Loki 服务器
-loki.write "loki_server" {
-  endpoint {
-    url = "http://fba_loki:3100/loki/api/v1/push"
+// 使用 Loki 原生 OTLP 接口保留 trace_id、span_id 和 severity_text 等结构化元数据
+otelcol.exporter.otlphttp "loki" {
+  client {
+    endpoint = "http://fba_loki:3100/otlp"
   }
 }
 

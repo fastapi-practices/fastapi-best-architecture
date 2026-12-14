@@ -1,9 +1,9 @@
 import shutil
 
 from re import Pattern
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 from backend.core.path_conf import ENV_EXAMPLE_FILE_PATH, ENV_FILE_PATH
@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     DATABASE_PORT: int
     DATABASE_USER: str
     DATABASE_PASSWORD: str
-    DATABASE_SOURCES: dict[str, str] = Field(default_factory=dict)
+    DATABASE_SOURCES: dict[str, str] = {}
 
     # 数据库
     DATABASE_ECHO: bool | Literal['debug'] = False
@@ -207,10 +207,19 @@ class Settings(BaseSettings):
     LOG_STD_LEVEL: str = 'INFO'
 
     # 日志（文件）
+    LOG_FILE_ACCESS_ENABLE: bool = True
+    LOG_FILE_ROTATION_SIZE: str = '50 MB'
+    LOG_FILE_ACCESS_RETENTION_DAYS: int = 3
+    LOG_FILE_ERROR_RETENTION_DAYS: int = 7
     LOG_FILE_ACCESS_LEVEL: str = 'INFO'
     LOG_FILE_ERROR_LEVEL: str = 'ERROR'
     LOG_ACCESS_FILENAME: str = 'fba_access.log'
     LOG_ERROR_FILENAME: str = 'fba_error.log'
+
+    # 数据库日志
+    OPERA_LOG_RETENTION_DAYS: int = 30
+    LOGIN_LOG_RETENTION_DAYS: int = 90
+    LOG_DELETE_BATCH_SIZE: int = 1000
 
     # 操作日志
     OPERA_LOG_PATH_EXCLUDE: list[str] = [
@@ -324,8 +333,21 @@ class Settings(BaseSettings):
 
             # Grafana
             values['GRAFANA_METRICS_ENABLE'] = True
+            # 生产环境由 Loki 保存访问日志，可显式启用本地副本
+            values.setdefault('LOG_FILE_ACCESS_ENABLE', False)
 
         return values
+
+    @model_validator(mode='after')
+    def check_log_settings(self) -> Self:
+        """校验日志保留天数和清理批量大小"""
+        if self.LOG_FILE_ACCESS_RETENTION_DAYS < 1 or self.LOG_FILE_ERROR_RETENTION_DAYS < 1:
+            raise ValueError('文件日志保留天数必须大于 0')
+        if self.OPERA_LOG_RETENTION_DAYS < 1 or self.LOGIN_LOG_RETENTION_DAYS < 1:
+            raise ValueError('数据库日志保留天数必须大于 0')
+        if not 1 <= self.LOG_DELETE_BATCH_SIZE <= 10000:
+            raise ValueError('LOG_DELETE_BATCH_SIZE 必须在 1 到 10000 之间')
+        return self
 
 
 def get_settings() -> Settings:

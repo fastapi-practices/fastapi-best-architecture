@@ -22,12 +22,11 @@ datasources:
     url: http://fba_loki:3100
     isDefault: false
     editable: false
-    version: 1
     jsonData:
       derivedFields:
         - datasourceUid: tempo
-          matcherRegex: '(?:"(?:traceid|trace_id|TraceID)"\s*:\s*"|\|\s*)([a-f0-9]{32})(?:"|\s*\|)'
-          matcherType: regex
+          matcherRegex: '^trace_id$'
+          matcherType: label
           name: TraceID
           url: $${__value.raw}
           urlDisplayLabel: 查看 Trace
@@ -44,11 +43,13 @@ datasources:
     url: http://fba_prometheus:9090
     isDefault: true
     editable: false
-    version: 1
     jsonData:
       httpMethod: POST
+      timeInterval: 15s
       exemplarTraceIdDestinations:
         - name: TraceID
+          datasourceUid: tempo
+        - name: traceID
           datasourceUid: tempo
 
   # ==========================================================================
@@ -62,18 +63,17 @@ datasources:
     access: proxy
     url: http://fba_tempo:3200
     editable: false
-    version: 1
     jsonData:
       httpMethod: GET
       nodeGraph:
         enabled: true
       tracesToLogsV2:
         datasourceUid: loki
-        filterByTraceID: true
         spanStartTimeShift: "-1m"
         spanEndTimeShift: "1m"
         customQuery: true
-        query: '{service_name="fba_server"} |= "${__span.traceId}"'
+        # Tempo 返回的 Trace ID 可能省略前导零
+        query: '{service_name="fba_server"} | trace_id =~ "^0*$${__span.traceId}$$"'
       search:
         hide: false
       serviceMap:
