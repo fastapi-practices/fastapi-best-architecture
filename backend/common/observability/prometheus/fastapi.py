@@ -18,6 +18,7 @@ _PROMETHEUS_FASTAPI_REQUEST_COST_TIME_HISTOGRAM = Histogram(
     name='fba_request_cost_time',
     documentation='按方法和路径统计 FastAPI 请求耗时直方图（ms）',
     labelnames=['app_name', 'method', 'path'],
+    buckets=(1, 2.5, 5, 10, 25, 50, 75, 100, 200, 250, 500, 750, 1000, 2500, 5000, 10000, 30000),
 )
 
 _PROMETHEUS_FASTAPI_EXCEPTION_COUNTER = Counter(

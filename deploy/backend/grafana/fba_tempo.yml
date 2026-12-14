@@ -8,6 +8,16 @@
 server:
   http_listen_port: 3200
 
+# 单体部署使用同一持久卷保存近期链路和调度状态
+live_store:
+  wal:
+    path: /tmp/tempo/live-store/traces
+
+backend_scheduler:
+  local_work_path: /tmp/tempo/scheduler
+  # 延长空闲等待，减少低流量环境下的无任务轮询
+  job_timeout: 10m
+
 # 分发器配置
 distributor:
   receivers:
@@ -31,15 +41,12 @@ metrics_generator:
         send_exemplars: true
 
   processor:
-    service_graphs:
-      dimensions:
-        - service.name
     span_metrics:
+      # 使用路由模板，避免将动态路径及查询参数写入指标标签
       dimensions:
-        - service.name
-        - http.method
-        - http.target
-        - http.status_code
+        - http.request.method
+        - http.route
+        - http.response.status_code
 
 # 存储配置
 storage:
@@ -53,6 +60,8 @@ storage:
 # 覆盖配置
 overrides:
   defaults:
+    compaction:
+      block_retention: 72h
     metrics_generator:
       processors:
         - service-graphs

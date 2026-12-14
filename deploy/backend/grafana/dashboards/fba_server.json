@@ -16,7 +16,7 @@
     ]
   },
   "description": "FastAPI Best Architecture 应用监控仪表盘 - 实时监控 API 请求、响应时间、错误率和系统日志",
-  "editable": true,
+  "editable": false,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
@@ -103,7 +103,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -178,7 +178,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -186,10 +186,11 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(rate(fba_request_total{app_name=\"fba_server\", path!~\"/metrics.*\"}[5m]))",
+          "expr": "sum(rate(fba_request_total{app_name=\"fba_server\", path!~\"/metrics.*\"}[$__rate_interval]))",
           "instant": true,
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "interval": "5s"
         }
       ],
       "title": "当前 QPS",
@@ -200,7 +201,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "2xx 成功响应占总响应的百分比，反映服务健康程度。低于 95% 需要关注",
+      "description": "滚动窗口内的 2xx 响应占比，无请求时不显示百分比",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -254,7 +255,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -262,10 +263,11 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(fba_response_total{app_name=\"fba_server\", status_code=~\"2.*\", path!~\"/metrics.*\"}) / sum(fba_response_total{app_name=\"fba_server\", path!~\"/metrics.*\"})",
+          "expr": "(sum (rate(fba_response_total{app_name=\"fba_server\", status_code=~\"2..\"}[$__rate_interval])) or sum (rate(fba_response_total{app_name=\"fba_server\"}[$__rate_interval])) * 0) / (sum (rate(fba_response_total{app_name=\"fba_server\"}[$__rate_interval])) > 0)",
           "instant": true,
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "interval": "5s"
         }
       ],
       "title": "成功率",
@@ -327,7 +329,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -350,7 +352,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "所有请求的累计平均响应时间（毫秒），反映整体性能",
+      "description": "滚动窗口内所有 API 请求的平均耗时（毫秒）",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -402,7 +404,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -410,9 +412,11 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(fba_request_cost_time_sum{app_name=\"fba_server\", path!~\"/metrics.*\"}) / sum(fba_request_cost_time_count{app_name=\"fba_server\", path!~\"/metrics.*\"})",
+          "expr": "sum (rate(fba_request_cost_time_sum{app_name=\"fba_server\"}[$__rate_interval])) / (sum (rate(fba_request_cost_time_count{app_name=\"fba_server\"}[$__rate_interval])) > 0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "interval": "5s",
+          "instant": true
         }
       ],
       "title": "平均响应时间",
@@ -474,7 +478,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -508,7 +512,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "每秒请求数的时间序列图，按 API 路径分组显示，用于观察流量模式和峰值。Mean=时间范围内平均值，Max=最大值",
+      "description": "按方法和接口统计每秒请求数",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -585,7 +589,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -593,9 +597,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(fba_request_total{app_name=\"fba_server\", path!~\"/metrics.*\"}[5m])",
+          "expr": "sum by (method, path) (rate(fba_request_total{app_name=\"fba_server\"}[$__rate_interval]))",
           "legendFormat": "{{method}} {{path}}",
-          "refId": "A"
+          "refId": "A",
+          "interval": "5s"
         }
       ],
       "title": "请求速率 (QPS)",
@@ -606,7 +611,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "当前正在处理的请求数量趋势，用于监控系统并发负载。Mean=平均并发数，Max=峰值并发数",
+      "description": "按方法和接口统计正在处理的请求数",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -683,7 +688,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -691,7 +696,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "fba_request_in_progress{app_name=\"fba_server\", path!~\"/metrics.*\"}",
+          "expr": "sum by (method, path) (fba_request_in_progress{app_name=\"fba_server\"})",
           "legendFormat": "{{method}} {{path}}",
           "refId": "A"
         }
@@ -705,7 +710,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 18
       },
       "id": 103,
       "title": "✅ 响应状态",
@@ -716,7 +721,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "各 API 端点的累计 2xx 成功响应占比趋势，绿色区域表示健康（>95%），红色区域表示需要关注（<80%）",
+      "description": "按接口统计滚动窗口内的 2xx 响应占比",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -783,7 +788,7 @@
         "h": 12,
         "w": 8,
         "x": 0,
-        "y": 17
+        "y": 19
       },
       "id": 30,
       "options": {
@@ -802,7 +807,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -810,9 +815,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by(path) (fba_response_total{app_name=\"fba_server\", status_code=~\"2.*\", path!~\"/metrics.*\"}) / sum by(path) (fba_response_total{app_name=\"fba_server\", path!~\"/metrics.*\"})",
+          "expr": "(sum by (path) (rate(fba_response_total{app_name=\"fba_server\", status_code=~\"2..\"}[$__rate_interval])) or sum by (path) (rate(fba_response_total{app_name=\"fba_server\"}[$__rate_interval])) * 0) / (sum by (path) (rate(fba_response_total{app_name=\"fba_server\"}[$__rate_interval])) > 0)",
           "legendFormat": "{{path}}",
-          "refId": "A"
+          "refId": "A",
+          "interval": "5s"
         }
       ],
       "title": "2xx 成功率趋势",
@@ -823,7 +829,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "各 API 端点的累计 5xx 服务器错误占比趋势，绿色区域表示健康（<1%），红色区域表示严重问题（>10%）",
+      "description": "按接口统计滚动窗口内的 5xx 响应占比",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -890,7 +896,7 @@
         "h": 12,
         "w": 8,
         "x": 8,
-        "y": 17
+        "y": 19
       },
       "id": 31,
       "options": {
@@ -909,7 +915,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -917,9 +923,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by(path) (fba_response_total{app_name=\"fba_server\", status_code=~\"5.*\", path!~\"/metrics.*\"}) / sum by(path) (fba_response_total{app_name=\"fba_server\", path!~\"/metrics.*\"})",
+          "expr": "(sum by (path) (rate(fba_response_total{app_name=\"fba_server\", status_code=~\"5..\"}[$__rate_interval])) or sum by (path) (rate(fba_response_total{app_name=\"fba_server\"}[$__rate_interval])) * 0) / (sum by (path) (rate(fba_response_total{app_name=\"fba_server\"}[$__rate_interval])) > 0)",
           "legendFormat": "{{path}}",
-          "refId": "A"
+          "refId": "A",
+          "interval": "5s"
         }
       ],
       "title": "5xx 错误率趋势",
@@ -951,7 +958,7 @@
         "h": 12,
         "w": 8,
         "x": 16,
-        "y": 17
+        "y": 19
       },
       "id": 32,
       "options": {
@@ -977,7 +984,7 @@
           "sort": "none"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -987,7 +994,8 @@
           "editorMode": "code",
           "expr": "sum by(path) (fba_request_total{app_name=\"fba_server\", path!~\"/metrics.*\"})",
           "legendFormat": "{{path}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "请求分布",
@@ -999,7 +1007,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 25
+        "y": 31
       },
       "id": 102,
       "title": "⏱️ 响应时间",
@@ -1010,7 +1018,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "各 API 端点的累计平均响应时间，颜色从绿到红表示响应时间从快到慢",
+      "description": "按方法和接口统计滚动窗口内的平均耗时（毫秒）",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1095,7 +1103,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 34
+        "y": 32
       },
       "id": 20,
       "options": {
@@ -1116,7 +1124,7 @@
           }
         ]
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1124,11 +1132,12 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "fba_request_cost_time_sum{app_name=\"fba_server\", path!~\"/metrics.*\"} / fba_request_cost_time_count{app_name=\"fba_server\", path!~\"/metrics.*\"}",
+          "expr": "sum by (method, path) (rate(fba_request_cost_time_sum{app_name=\"fba_server\"}[$__rate_interval])) / (sum by (method, path) (rate(fba_request_cost_time_count{app_name=\"fba_server\"}[$__rate_interval])) > 0)",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
-          "refId": "A"
+          "refId": "A",
+          "interval": "5s"
         }
       ],
       "title": "平均响应时间",
@@ -1224,7 +1233,7 @@
         "h": 12,
         "w": 12,
         "x": 0,
-        "y": 26
+        "y": 42
       },
       "id": 21,
       "options": {
@@ -1243,7 +1252,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1251,9 +1260,11 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum(rate(fba_request_cost_time_bucket{app_name=\"fba_server\", path!~\"/metrics.*\"}[5m])) by(path, le))",
+          "expr": "histogram_quantile(0.99, sum(rate(fba_request_cost_time_bucket{app_name=\"fba_server\", path!~\"/metrics.*\"}[$__rate_interval])) by(path, le))",
           "legendFormat": "{{path}}",
-          "refId": "A"
+          "refId": "A",
+          "exemplar": true,
+          "interval": "5s"
         }
       ],
       "title": "P99 响应时间",
@@ -1329,7 +1340,7 @@
         "h": 12,
         "w": 12,
         "x": 12,
-        "y": 26
+        "y": 42
       },
       "id": 22,
       "options": {
@@ -1348,7 +1359,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1356,9 +1367,11 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(fba_request_cost_time_bucket{app_name=\"fba_server\", path!~\"/metrics.*\"}[5m])) by(path, le))",
+          "expr": "histogram_quantile(0.95, sum(rate(fba_request_cost_time_bucket{app_name=\"fba_server\", path!~\"/metrics.*\"}[$__rate_interval])) by(path, le))",
           "legendFormat": "{{path}}",
-          "refId": "A"
+          "refId": "A",
+          "exemplar": true,
+          "interval": "5s"
         }
       ],
       "title": "P95 响应时间",
@@ -1370,7 +1383,215 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 34
+        "y": 54
+      },
+      "id": 106,
+      "title": "数据库与异步队列",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "按数据源查看已借出、空闲和溢出的连接数",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "连接数",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 0,
+        "y": 55
+      },
+      "id": 70,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "width": 300
+        },
+        "tooltip": {
+          "hideZeros": true,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "13.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (source, state) (clamp_min(fba_sqlalchemy_pool_connections{app_name=\"fba_server\", state=~\"checked_out|idle|overflow\"}, 0))",
+          "legendFormat": "{{source}} · {{state}}",
+          "refId": "A"
+        }
+      ],
+      "title": "数据库连接池",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "应用内部各异步队列中等待处理的记录数",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "记录数",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 55
+      },
+      "id": 71,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "width": 300
+        },
+        "tooltip": {
+          "hideZeros": true,
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "13.4.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (queue_name) (fba_queue_size{app_name=\"fba_server\"})",
+          "legendFormat": "{{queue_name}}",
+          "refId": "A"
+        }
+      ],
+      "title": "异步队列积压",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 67
       },
       "id": 104,
       "title": "🔍 链路追踪",
@@ -1381,7 +1602,7 @@
         "type": "tempo",
         "uid": "tempo"
       },
-      "description": "FastAPI 服务的分布式追踪数据，点击 Trace ID 可跳转到 Explore 查看完整调用链，支持通过顶部「接口筛选」变量过滤",
+      "description": "查看 FastAPI 请求链路，输入完整 Trace ID 可同步筛选链路和日志",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1428,15 +1649,6 @@
                   "fixedColor": "#6E9FFF",
                   "mode": "fixed"
                 }
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "查看调用链",
-                    "url": "/explore?orgId=1&left={\"datasource\":\"tempo\",\"queries\":[{\"refId\":\"A\",\"queryType\":\"traceql\",\"query\":\"${__value.raw}\"}],\"range\":{\"from\":\"now-1h\",\"to\":\"now\"}}"
-                  }
-                ]
               }
             ]
           },
@@ -1508,7 +1720,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 35
+        "y": 68
       },
       "id": 40,
       "options": {
@@ -1520,30 +1732,19 @@
       },
       "transformations": [
         {
-          "id": "convertFieldType",
-          "options": {
-            "conversions": [
-              {
-                "targetField": "Start time",
-                "destinationType": "time"
-              }
-            ]
-          }
-        },
-        {
           "id": "sortBy",
           "options": {
             "fields": {},
             "sort": [
               {
-                "field": "Start time",
+                "field": "startTime",
                 "desc": true
               }
             ]
           }
         }
       ],
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1551,7 +1752,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{ span.http.method != \"OPTIONS\" && span.http.target !~ \"/metrics.*\" && span.http.target !~ \"/ws.*\" && trace:id =~ \".*${trace_id}.*\" }",
+          "query": "{ resource.service.name = \"fba_server\" && kind = server && span.http.request.method != \"OPTIONS\" && span.url.path !~ \"/metrics.*\" && span.url.path !~ \"/ws.*\" && (trace:id = \"${trace_id}\" || \"${trace_id}\" = \"\") }",
           "limit": 20,
           "refId": "A",
           "tableType": "traces"
@@ -1566,7 +1767,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 45
+        "y": 78
       },
       "id": 105,
       "title": "📝 应用日志",
@@ -1577,7 +1778,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "按级别统计日志产生速率，ERROR/CRITICAL 级别增加需立即关注",
+      "description": "按 OpenTelemetry 日志级别统计每秒日志数",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1709,7 +1910,7 @@
         "h": 12,
         "w": 8,
         "x": 0,
-        "y": 46
+        "y": 79
       },
       "id": 50,
       "options": {
@@ -1727,7 +1928,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1735,8 +1936,8 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "(rate({service_name=\"fba_server\"} | json | target !~ \"/metrics.*\" |= \"$trace_id\" [1m]))",
-          "legendFormat": "{{level}}",
+          "expr": "sum by (severity_text) (rate({service_name=\"fba_server\"} | trace_id=~\".*${trace_id:regex}.*\" [1m]))",
+          "legendFormat": "{{severity_text}}",
           "refId": "A"
         }
       ],
@@ -1748,7 +1949,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "实时应用日志流，支持通过顶部「日志搜索」变量过滤",
+      "description": "使用顶部 Trace ID 筛选日志，展开日志可查看对应链路",
       "fieldConfig": {
         "defaults": {},
         "overrides": []
@@ -1757,7 +1958,7 @@
         "h": 12,
         "w": 16,
         "x": 8,
-        "y": 46
+        "y": 79
       },
       "id": 51,
       "options": {
@@ -1771,7 +1972,7 @@
         "sortOrder": "Descending",
         "wrapLogMessage": false
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1779,7 +1980,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "{service_name=\"fba_server\"} | json | target !~ \"/metrics.*\" | line_format \"{{.body}}\" |= \"$trace_id\"",
+          "expr": "{service_name=\"fba_server\"} | trace_id=~\".*${trace_id:regex}.*\"",
           "refId": "A"
         }
       ],
@@ -1791,7 +1992,7 @@
         "type": "loki",
         "uid": "loki"
       },
-      "description": "仅显示 ERROR 和 CRITICAL 级别日志，支持通过「日志搜索」变量过滤",
+      "description": "仅显示错误和致命错误日志，支持按 Trace ID 筛选",
       "fieldConfig": {
         "defaults": {},
         "overrides": []
@@ -1800,7 +2001,7 @@
         "h": 12,
         "w": 24,
         "x": 0,
-        "y": 58
+        "y": 91
       },
       "id": 52,
       "options": {
@@ -1814,7 +2015,7 @@
         "sortOrder": "Descending",
         "wrapLogMessage": false
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1822,7 +2023,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "{service_name=\"fba_server\"} | json | target !~ \"/metrics.*\" | level=~\"ERROR|CRITICAL\" | line_format \"{{.body}}\" |= \"$trace_id\"",
+          "expr": "{service_name=\"fba_server\"} | trace_id=~\".*${trace_id:regex}.*\" | severity_text=~\"ERROR|FATAL|CRITICAL\"",
           "refId": "A"
         }
       ],
@@ -1832,7 +2033,7 @@
   ],
   "preload": false,
   "refresh": "5s",
-  "schemaVersion": 41,
+  "schemaVersion": 42,
   "tags": [
     "fastapi",
     "fba_server"
@@ -1844,7 +2045,7 @@
           "text": "",
           "value": ""
         },
-        "description": "输入 Trace ID 同时搜索 Traces 和日志",
+        "description": "输入完整的 Trace ID 同时搜索链路和日志，留空显示全部",
         "label": "Trace ID",
         "name": "trace_id",
         "options": [

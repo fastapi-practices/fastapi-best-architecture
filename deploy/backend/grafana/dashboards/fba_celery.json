@@ -16,7 +16,7 @@
     ]
   },
   "description": "Celery 分布式任务队列监控仪表盘 - 实时监控 Worker 状态、任务执行情况、队列长度和性能指标",
-  "editable": true,
+  "editable": false,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
@@ -110,7 +110,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -120,7 +120,8 @@
           "editorMode": "code",
           "expr": "celery_worker_up{job=\"fba_celery_exporter\"}",
           "legendFormat": "{{hostname}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "Worker 状态",
@@ -174,7 +175,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -184,7 +185,8 @@
           "editorMode": "code",
           "expr": "count(celery_worker_up{job=\"fba_celery_exporter\"} == 1) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "在线 Worker",
@@ -238,7 +240,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -248,7 +250,8 @@
           "editorMode": "code",
           "expr": "sum(celery_worker_tasks_active{job=\"fba_celery_exporter\"}) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "执行中任务",
@@ -259,7 +262,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "任务累计成功率 = 成功任务数 / （成功 + 失败）",
+      "description": "累计成功任务数占成功与失败任务总数的比例，无已完成任务时不显示百分比",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -312,7 +315,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -320,9 +323,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(celery_task_succeeded_total{job=\"fba_celery_exporter\", name!=\"None\"}) / (sum(celery_task_succeeded_total{job=\"fba_celery_exporter\", name!=\"None\"}) + sum(celery_task_failed_total{job=\"fba_celery_exporter\", name!=\"None\"}) + 0.001)",
+          "expr": "(sum(celery_task_succeeded_total{job=\"fba_celery_exporter\", name!=\"None\"}) or vector(0)) / (sum({__name__=~\"celery_task_(succeeded|failed)_total\", job=\"fba_celery_exporter\", name!=\"None\"}) > 0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "任务成功率",
@@ -383,7 +387,7 @@
         "showPercentChange": false,
         "textMode": "value_and_name"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -393,7 +397,8 @@
           "editorMode": "code",
           "expr": "celery_queue_length{job=\"fba_celery_exporter\"}",
           "legendFormat": "{{queue_name}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "队列长度",
@@ -447,7 +452,7 @@
           "sort": "none"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -457,7 +462,8 @@
           "editorMode": "code",
           "expr": "celery_worker_tasks_active{job=\"fba_celery_exporter\"} >= 0",
           "legendFormat": "{{hostname}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "Worker 负载分布",
@@ -522,7 +528,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -532,7 +538,8 @@
           "editorMode": "code",
           "expr": "sum(celery_task_sent_total{job=\"fba_celery_exporter\", name!=\"None\"}) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "已发送",
@@ -585,7 +592,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -595,7 +602,8 @@
           "editorMode": "code",
           "expr": "sum(celery_task_received_total{job=\"fba_celery_exporter\", name!=\"None\"}) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "已接收",
@@ -648,7 +656,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -658,7 +666,8 @@
           "editorMode": "code",
           "expr": "sum(celery_task_started_total{job=\"fba_celery_exporter\", name!=\"None\"}) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "已开始",
@@ -711,7 +720,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -721,7 +730,8 @@
           "editorMode": "code",
           "expr": "sum(celery_task_succeeded_total{job=\"fba_celery_exporter\", name!=\"None\"}) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "成功",
@@ -774,7 +784,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -784,7 +794,8 @@
           "editorMode": "code",
           "expr": "sum(celery_task_failed_total{job=\"fba_celery_exporter\", name!=\"None\"}) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "失败",
@@ -837,7 +848,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -847,7 +858,8 @@
           "editorMode": "code",
           "expr": "sum(celery_task_retried_total{job=\"fba_celery_exporter\", name!=\"None\"}) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "重试",
@@ -900,7 +912,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -910,7 +922,8 @@
           "editorMode": "code",
           "expr": "sum(celery_task_revoked_total{job=\"fba_celery_exporter\", name!=\"None\"}) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "撤销",
@@ -963,7 +976,7 @@
         "showPercentChange": false,
         "textMode": "auto"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -973,7 +986,8 @@
           "editorMode": "code",
           "expr": "sum(celery_task_rejected_total{job=\"fba_celery_exporter\", name!=\"None\"}) or vector(0)",
           "legendFormat": "",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "拒绝",
@@ -1045,7 +1059,7 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "ops"
         },
         "overrides": [
           {
@@ -1098,7 +1112,7 @@
       "gridPos": {
         "h": 12,
         "w": 12,
-        "x": 12,
+        "x": 0,
         "y": 10
       },
       "id": 20,
@@ -1118,7 +1132,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1126,9 +1140,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by(name) (rate(celery_task_succeeded_total{job=\"fba_celery_exporter\", name!=\"None\"}[5m]))",
+          "expr": "sum by(name) (rate(celery_task_succeeded_total{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval]))",
           "legendFormat": "成功 - {{name}}",
-          "refId": "A"
+          "refId": "A",
+          "interval": "15s"
         },
         {
           "datasource": {
@@ -1136,9 +1151,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by(name) (rate(celery_task_failed_total{job=\"fba_celery_exporter\", name!=\"None\"}[5m]))",
+          "expr": "sum by(name) (rate(celery_task_failed_total{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval]))",
           "legendFormat": "失败 - {{name}}",
-          "refId": "B"
+          "refId": "B",
+          "interval": "15s"
         },
         {
           "datasource": {
@@ -1146,9 +1162,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by(name) (rate(celery_task_retried_total{job=\"fba_celery_exporter\", name!=\"None\"}[5m]))",
+          "expr": "sum by(name) (rate(celery_task_retried_total{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval]))",
           "legendFormat": "重试 - {{name}}",
-          "refId": "C"
+          "refId": "C",
+          "interval": "15s"
         }
       ],
       "title": "任务执行速率",
@@ -1208,7 +1225,7 @@
               }
             ]
           },
-          "unit": "short"
+          "unit": "ops"
         },
         "overrides": [
           {
@@ -1261,7 +1278,7 @@
       "gridPos": {
         "h": 12,
         "w": 12,
-        "x": 0,
+        "x": 12,
         "y": 10
       },
       "id": 21,
@@ -1281,7 +1298,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1289,9 +1306,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by(name) (rate(celery_task_sent_total{job=\"fba_celery_exporter\", name!=\"None\"}[5m]))",
+          "expr": "sum by(name) (rate(celery_task_sent_total{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval]))",
           "legendFormat": "发送 - {{name}}",
-          "refId": "A"
+          "refId": "A",
+          "interval": "15s"
         },
         {
           "datasource": {
@@ -1299,9 +1317,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by(name) (rate(celery_task_received_total{job=\"fba_celery_exporter\", name!=\"None\"}[5m]))",
+          "expr": "sum by(name) (rate(celery_task_received_total{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval]))",
           "legendFormat": "接收 - {{name}}",
-          "refId": "B"
+          "refId": "B",
+          "interval": "15s"
         },
         {
           "datasource": {
@@ -1309,9 +1328,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by(name) (rate(celery_task_started_total{job=\"fba_celery_exporter\", name!=\"None\"}[5m]))",
+          "expr": "sum by(name) (rate(celery_task_started_total{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval]))",
           "legendFormat": "开始 - {{name}}",
-          "refId": "C"
+          "refId": "C",
+          "interval": "15s"
         }
       ],
       "title": "任务流转速率",
@@ -1323,7 +1343,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 22
       },
       "id": 104,
       "title": "📦 队列监控",
@@ -1399,7 +1419,7 @@
         "h": 12,
         "w": 12,
         "x": 0,
-        "y": 19
+        "y": 23
       },
       "id": 40,
       "options": {
@@ -1419,7 +1439,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1497,7 +1517,7 @@
         "h": 12,
         "w": 12,
         "x": 12,
-        "y": 19
+        "y": 23
       },
       "id": 41,
       "options": {
@@ -1517,7 +1537,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1539,7 +1559,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 27
+        "y": 35
       },
       "id": 103,
       "title": "⏱️ 任务性能",
@@ -1550,7 +1570,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "各任务类型的累计平均执行时间，颜色从绿到红表示执行时间从短到长",
+      "description": "按任务名称统计所有 Worker 在滚动窗口内的平均执行时间（秒）",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1579,10 +1599,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 12,
         "w": 8,
         "x": 0,
-        "y": 28
+        "y": 36
       },
       "id": 30,
       "options": {
@@ -1612,7 +1632,7 @@
         },
         "valueMode": "color"
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1620,9 +1640,11 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "celery_task_runtime_sum{job=\"fba_celery_exporter\", name!=\"None\"} / celery_task_runtime_count{job=\"fba_celery_exporter\", name!=\"None\"}",
+          "expr": "sum by (name) (rate(celery_task_runtime_sum{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval])) / (sum by (name) (rate(celery_task_runtime_count{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval])) > 0)",
           "legendFormat": "{{name}}",
-          "refId": "A"
+          "refId": "A",
+          "interval": "15s",
+          "instant": true
         }
       ],
       "title": "任务平均执行时间",
@@ -1654,7 +1676,7 @@
         "h": 12,
         "w": 8,
         "x": 8,
-        "y": 28
+        "y": 36
       },
       "id": 31,
       "options": {
@@ -1680,7 +1702,7 @@
           "sort": "none"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1690,7 +1712,8 @@
           "editorMode": "code",
           "expr": "sum by(name) (celery_task_succeeded_total{job=\"fba_celery_exporter\", name!=\"None\"})",
           "legendFormat": "{{name}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "成功任务分布",
@@ -1722,7 +1745,7 @@
         "h": 12,
         "w": 8,
         "x": 16,
-        "y": 28
+        "y": 36
       },
       "id": 32,
       "options": {
@@ -1748,7 +1771,7 @@
           "sort": "none"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1758,7 +1781,8 @@
           "editorMode": "code",
           "expr": "sum by(name) (celery_task_failed_total{job=\"fba_celery_exporter\", name!=\"None\"})",
           "legendFormat": "{{name}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true
         }
       ],
       "title": "失败任务分布",
@@ -1770,7 +1794,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 36
+        "y": 48
       },
       "id": 105,
       "title": "📊 性能分析",
@@ -1838,7 +1862,7 @@
         "h": 12,
         "w": 12,
         "x": 0,
-        "y": 37
+        "y": 49
       },
       "id": 50,
       "options": {
@@ -1855,7 +1879,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -1863,9 +1887,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.5, sum by(name, le) (rate(celery_task_runtime_bucket{job=\"fba_celery_exporter\", name!=\"None\"}[5m])))",
+          "expr": "histogram_quantile(0.5, sum by(name, le) (rate(celery_task_runtime_bucket{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval])))",
           "legendFormat": "P50 - {{name}}",
-          "refId": "A"
+          "refId": "A",
+          "interval": "15s"
         },
         {
           "datasource": {
@@ -1873,9 +1898,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.9, sum by(name, le) (rate(celery_task_runtime_bucket{job=\"fba_celery_exporter\", name!=\"None\"}[5m])))",
+          "expr": "histogram_quantile(0.9, sum by(name, le) (rate(celery_task_runtime_bucket{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval])))",
           "legendFormat": "P90 - {{name}}",
-          "refId": "B"
+          "refId": "B",
+          "interval": "15s"
         },
         {
           "datasource": {
@@ -1883,9 +1909,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.99, sum by(name, le) (rate(celery_task_runtime_bucket{job=\"fba_celery_exporter\", name!=\"None\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by(name, le) (rate(celery_task_runtime_bucket{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval])))",
           "legendFormat": "P99 - {{name}}",
-          "refId": "C"
+          "refId": "C",
+          "interval": "15s"
         }
       ],
       "title": "任务执行时间分布 (P50/P90/P99)",
@@ -1896,7 +1923,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "每分钟完成的任务数量（吞吐量）",
+      "description": "滚动窗口内成功和失败任务的平均每分钟完成数",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1984,7 +2011,7 @@
         "h": 12,
         "w": 12,
         "x": 12,
-        "y": 37
+        "y": 49
       },
       "id": 51,
       "options": {
@@ -2002,7 +2029,7 @@
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -2010,9 +2037,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(increase(celery_task_succeeded_total{job=\"fba_celery_exporter\", name!=\"None\"}[1m])) by (name)",
+          "expr": "sum(rate(celery_task_succeeded_total{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval])) by (name) * 60",
           "legendFormat": "成功 - {{name}}",
-          "refId": "A"
+          "refId": "A",
+          "interval": "15s"
         },
         {
           "datasource": {
@@ -2020,9 +2048,10 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(increase(celery_task_failed_total{job=\"fba_celery_exporter\", name!=\"None\"}[1m])) by (name)",
+          "expr": "sum(rate(celery_task_failed_total{job=\"fba_celery_exporter\", name!=\"None\"}[$__rate_interval])) by (name) * 60",
           "legendFormat": "失败 - {{name}}",
-          "refId": "B"
+          "refId": "B",
+          "interval": "15s"
         }
       ],
       "title": "任务吞吐量 (每分钟)",
@@ -2034,7 +2063,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 47
+        "y": 61
       },
       "id": 106,
       "title": "🔍 链路追踪",
@@ -2092,15 +2121,6 @@
                   "fixedColor": "#6E9FFF",
                   "mode": "fixed"
                 }
-              },
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "查看调用链",
-                    "url": "/explore?orgId=1&left={\"datasource\":\"tempo\",\"queries\":[{\"refId\":\"A\",\"queryType\":\"traceql\",\"query\":\"${__value.raw}\"}],\"range\":{\"from\":\"now-1h\",\"to\":\"now\"}}"
-                  }
-                ]
               }
             ]
           },
@@ -2172,7 +2192,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 48
+        "y": 62
       },
       "id": 60,
       "options": {
@@ -2184,30 +2204,19 @@
       },
       "transformations": [
         {
-          "id": "convertFieldType",
-          "options": {
-            "conversions": [
-              {
-                "targetField": "Start time",
-                "destinationType": "time"
-              }
-            ]
-          }
-        },
-        {
           "id": "sortBy",
           "options": {
             "fields": {},
             "sort": [
               {
-                "field": "Start time",
+                "field": "startTime",
                 "desc": true
               }
             ]
           }
         }
       ],
-      "pluginVersion": "12.0.0",
+      "pluginVersion": "13.4.0",
       "targets": [
         {
           "datasource": {
@@ -2226,8 +2235,8 @@
     }
   ],
   "preload": false,
-  "refresh": "5s",
-  "schemaVersion": 41,
+  "refresh": "15s",
+  "schemaVersion": 42,
   "tags": [
     "celery",
     "fba_celery"
