@@ -612,7 +612,7 @@ async def execute_destroy_sql_scripts(db: AsyncSession, sql_scripts: str) -> Non
 def run_alembic(*args: str) -> None:
     """执行 alembic 命令"""
     try:
-        subprocess.run(['alembic', *args], cwd=BASE_PATH.parent, check=True)
+        subprocess.run([sys.executable, '-m', 'alembic', *args], cwd=BASE_PATH.parent, check=True)
     except subprocess.CalledProcessError as e:
         raise cappa.Exit('Alembic 命令执行失败', code=e.returncode)
 
@@ -820,26 +820,28 @@ class Revision:
         console.tip('迁移文件生成成功')
 
 
-@cappa.command(help='升级数据库到指定版本', default_long=True)
+@cappa.command(help='升级数据库到指定版本')
 @dataclass
 class Upgrade:
     revision: Annotated[
         str,
-        cappa.Arg(default='head', help='目标版本，默认为最新版本'),
-    ]
+        cappa.Arg(group='Arguments', help='目标版本，默认为最新版本'),
+        cappa.Arg(group='Arguments', long=True),
+    ] = 'head'
 
     def __call__(self) -> None:
         run_alembic('upgrade', self.revision)
         console.tip(f'数据库已升级到: {self.revision}')
 
 
-@cappa.command(help='降级数据库到指定版本', default_long=True)
+@cappa.command(help='降级数据库到指定版本')
 @dataclass
 class Downgrade:
     revision: Annotated[
         str,
-        cappa.Arg(default='-1', help='目标版本，默认回退一个版本'),
-    ]
+        cappa.Arg(group='Arguments', help='目标版本，默认回退一个版本'),
+        cappa.Arg(group='Arguments', long=True),
+    ] = '-1'
 
     def __call__(self) -> None:
         run_alembic('downgrade', self.revision)
