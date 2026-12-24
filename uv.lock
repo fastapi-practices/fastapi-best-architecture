@@ -278,18 +278,6 @@ wheels = [
 ]
 
 [[package]]
-name = "celery-aio-pool"
-version = "0.1.0rc8"
-source = { registry = "https://mirrors.aliyun.com/pypi/simple" }
-dependencies = [
-  { name = "celery" },
-]
-sdist = { url = "https://mirrors.aliyun.com/pypi/packages/24/50/2d0962983fe1b21a4969454f804c12b5d10ad5ae335342b8520eed1d8899/celery_aio_pool-0.1.0rc8.tar.gz", hash = "sha256:47ffe9307a8be94eb39cc1c6607f49b18db2c797623fb6ea0825835dd50652f2" }
-wheels = [
-  { url = "https://mirrors.aliyun.com/pypi/packages/3f/ed/27407bd7aa280c9d6a3a33d541277bc35ad9a97d2eabac3c67e148da29fb/celery_aio_pool-0.1.0rc8-py3-none-any.whl", hash = "sha256:9a7631ea2759e6c8ae769fe668a3af34299a6ee730dabe57e36e66d66611b14a" },
-]
-
-[[package]]
 name = "certifi"
 version = "2026.11.20"
 source = { registry = "https://mirrors.aliyun.com/pypi/simple" }
@@ -780,7 +768,6 @@ dependencies = [
   { name = "bcrypt" },
   { name = "cappa" },
   { name = "celery" },
-  { name = "celery-aio-pool" },
   { name = "cryptography" },
   { name = "dulwich" },
   { name = "fast-captcha" },
@@ -843,7 +830,6 @@ requires-dist = [
   { name = "bcrypt", specifier = ">=5.0.0" },
   { name = "cappa", specifier = ">=0.33.0" },
   { name = "celery", specifier = ">=5.7.0" },
-  { name = "celery-aio-pool", specifier = ">=0.1.0rc8" },
   { name = "cryptography", specifier = ">=50.0.2" },
   { name = "dulwich", specifier = ">=1.2.22" },
   { name = "fast-captcha", specifier = ">=0.3.2" },

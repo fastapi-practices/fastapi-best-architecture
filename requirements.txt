@@ -34,11 +34,8 @@ cappa==0.33.0
     # via fastapi-best-architecture
 celery==5.7.0
     # via
-    #   celery-aio-pool
     #   fastapi-best-architecture
     #   flower
-celery-aio-pool==0.1.0rc8
-    # via fastapi-best-architecture
 certifi==2026.11.20
     # via
     #   httpcore
