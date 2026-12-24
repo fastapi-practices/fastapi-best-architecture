@@ -1,27 +1,44 @@
 import os
 
+from functools import partial
 from typing import Any
 
 import celery
-import celery_aio_pool
 
 from celery.app.defaults import NAMESPACES
-from celery.signals import worker_process_init
+from celery.concurrency.gevent import TaskPool
+from celery.signals import worker_process_init, worker_ready
+from celery.worker import loops
+from celery.worker.consumer import Consumer
 from opentelemetry.instrumentation.celery import CeleryInstrumentor
 from sqlalchemy import URL
 
 from backend.app.task.tasks.beat import get_local_beat_schedule
 from backend.common.observability.otel import init_resource, init_tracer
 from backend.core.conf import settings
-from backend.core.path_conf import BASE_PATH
+from backend.core.path_conf import BASE_PATH, PLUGIN_DIR
 from backend.database.db import get_database_url
 from backend.database.redis import get_redis_url
+from backend.plugin.core import get_enabled_plugins, get_plugins
 
 _celery_otel_initialized = False
 
 
+@worker_ready.connect(weak=False)
+def configure_gevent_event_drain(sender: Consumer, **kwargs: Any) -> None:
+    """仅对 Celery 5.7.0 的 gevent AMQP Worker 应用上游事件连接修复"""
+    if celery.__version__ != '5.7.0' or sender.app is not celery_app or not isinstance(sender.pool, TaskPool):
+        return
+    if sender.connection is None or sender.connection.transport.driver_type != 'amqp':
+        return
+
+    # 每条消息等待 100ms 会导致 RabbitMQ 发送超时，保留 1ms 以免半帧读取时忙等
+    # https://github.com/celery/celery/pull/11156
+    loops._quick_drain = partial(loops._quick_drain, timeout=0.001)  # ty: ignore[invalid-assignment]
+
+
 @worker_process_init.connect(weak=False)
-def init_celery_tracing(*args, **kwargs) -> None:
+def init_celery_tracing(*args: Any, **kwargs: Any) -> None:
     """初始化 Celery 追踪"""
     global _celery_otel_initialized
 
@@ -42,24 +59,22 @@ def get_database_engine_options() -> dict[str, Any]:
 
 
 def find_task_packages() -> list[str]:
+    """发现内置任务和已启用插件根目录下的 tasks.py"""
     packages = []
     task_dir = BASE_PATH / 'app' / 'task' / 'tasks'
     for root, _dirs, files in os.walk(task_dir):
         if 'tasks.py' in files:
             package = root.replace(str(BASE_PATH.parent) + os.path.sep, '').replace(os.path.sep, '.')
             packages.append(package)
+    plugins = tuple(name for name in get_plugins() if (PLUGIN_DIR / name / 'tasks.py').is_file())
+    if plugins:
+        enabled = get_enabled_plugins(plugins)
+        packages.extend(f'backend.plugin.{name}' for name in sorted(enabled))
     return packages
 
 
 def init_celery() -> celery.Celery:
     """初始化 Celery 应用"""
-    # TODO: Update this work if celery version >= 6.0.0
-    # https://github.com/fastapi-practices/fastapi-best-architecture/issues/321
-    # https://github.com/celery/celery/issues/7874
-    celery.app.trace.build_tracer = celery_aio_pool.build_async_tracer
-    celery.app.trace.reset_worker_optimizations()
-
-    # 使用 SQLA URL 构建，避免密码中的特殊字符破坏连接地址
     if settings.CELERY_BROKER == 'redis':
         broker_url = get_redis_url(database=settings.CELERY_BROKER_REDIS_DATABASE)
     else:
@@ -101,8 +116,7 @@ def init_celery() -> celery.Celery:
     app.loader.override_backends = {'db': 'backend.app.task.database:DatabaseBackend'}
 
     # 自动发现任务
-    packages = find_task_packages()
-    app.autodiscover_tasks(packages)
+    app.autodiscover_tasks(find_task_packages)
 
     return app
 

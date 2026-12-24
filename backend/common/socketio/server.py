@@ -1,9 +1,11 @@
+import asyncio
 import uuid
 
 from typing import Any
 
 import socketio
 
+from redis.exceptions import RedisError
 from starlette_context import request_cycle_context
 
 from backend.common.log import log
@@ -12,9 +14,24 @@ from backend.core.conf import settings
 from backend.database.redis import get_redis_url, redis_client
 from backend.utils.timezone import timezone
 
+
+class SocketIORedisManager(socketio.AsyncRedisManager):
+    """订阅由 Socket.IO 独立维护，发布复用项目的 Redis 连接池"""
+
+    async def _publish(self, data: dict[str, Any]) -> int | None:
+        # 超时覆盖连接池排队和网络读写，避免通知阻塞任务生命周期
+        try:
+            async with asyncio.timeout(settings.REDIS_TIMEOUT):
+                return await redis_client.publish(self.channel, self.json.dumps(data))
+        except (RedisError, OSError) as exc:
+            event = data.get('event') or data.get('method')
+            log.warning(f'Socket.IO 发布 {event} 失败，原因 {type(exc).__name__}')
+            return None
+
+
 # 创建 Socket.IO 服务器实例
 sio = socketio.AsyncServer(
-    client_manager=socketio.AsyncRedisManager(
+    client_manager=SocketIORedisManager(
         get_redis_url(database=settings.REDIS_DATABASE),
         redis_options={
             'socket_timeout': None,
