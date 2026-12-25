@@ -6,7 +6,6 @@ from redis_fastapi import cache, cache_evict
 from backend.common.cache import http_cache_key
 from backend.common.pagination import DependsPagination, PageData
 from backend.common.response.response_schema import ResponseModel, ResponseSchemaModel, response_base
-from backend.common.security.jwt import DependsJwtAuth
 from backend.common.security.permission import RequestPermission
 from backend.common.security.rbac import DependsRBAC
 from backend.core.conf import settings
@@ -28,7 +27,8 @@ router = APIRouter()
     '/all',
     summary='获取所有参数配置',
     dependencies=[
-        DependsJwtAuth,
+        Depends(RequestPermission('sys:config:edit')),
+        DependsRBAC,
         Depends(
             cache(
                 ttl=settings.HTTP_CACHE_TTL,
@@ -51,7 +51,8 @@ async def get_all_configs(
     '/{pk}',
     summary='获取参数配置详情',
     dependencies=[
-        DependsJwtAuth,
+        Depends(RequestPermission('sys:config:edit')),
+        DependsRBAC,
         Depends(
             cache(
                 ttl=settings.HTTP_CACHE_TTL,
@@ -73,7 +74,8 @@ async def get_config(
     '',
     summary='分页获取所有参数配置',
     dependencies=[
-        DependsJwtAuth,
+        Depends(RequestPermission('sys:config:edit')),
+        DependsRBAC,
         DependsPagination,
         Depends(
             cache(
