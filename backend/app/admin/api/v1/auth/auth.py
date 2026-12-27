@@ -10,23 +10,25 @@ from backend.app.admin.service.auth_service import auth_service
 from backend.common.limiter import rate_limit
 from backend.common.response.response_schema import ResponseModel, ResponseSchemaModel, response_base
 from backend.common.security.jwt import DependsJwtAuth
+from backend.core.conf import settings
 from backend.database.db import CurrentSession, CurrentSessionTransaction
 
 router = APIRouter()
 
 
-@router.post('/login/swagger', summary='swagger 调试专用', description='用于快捷获取 token 进行 swagger 认证')
-async def login_swagger(
-    db: CurrentSessionTransaction, obj: Annotated[HTTPBasicCredentials, Depends()]
-) -> GetSwaggerToken:
-    token, user = await auth_service.swagger_login(db=db, obj=obj)
-    return GetSwaggerToken(access_token=token, user=user)  # type: ignore
+if settings.ENVIRONMENT == 'dev':
+
+    @router.post('/login/swagger', summary='swagger 调试专用', description='用于快捷获取 token 进行 swagger 认证')
+    async def login_swagger(
+        db: CurrentSessionTransaction, obj: Annotated[HTTPBasicCredentials, Depends()]
+    ) -> GetSwaggerToken:
+        token, user = await auth_service.swagger_login(db=db, obj=obj)
+        return GetSwaggerToken(access_token=token, user=user)  # type: ignore
 
 
 @router.post(
     '/login',
     summary='用户登录',
-    description='json 格式登录, 仅支持在第三方api工具调试, 例如: postman',
     dependencies=[Depends(rate_limit('5/minute'))],
 )
 async def login(
