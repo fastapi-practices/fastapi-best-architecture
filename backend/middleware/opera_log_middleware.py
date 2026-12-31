@@ -80,7 +80,7 @@ class OperaLogMiddleware(BaseHTTPMiddleware):
         finally:
             # summary 只能在请求后获取
             route = request.scope.get('route')
-            summary = route.summary or '' if route else ''
+            summary = getattr(route, 'summary', None) or ''
 
             log.debug(f'接口摘要：[{summary}]')
             log.debug(f'请求地址：[{ctx.ip}]')

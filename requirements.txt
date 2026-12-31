@@ -10,9 +10,9 @@ annotated-doc==0.0.7
     # via
     #   fastapi
     #   typer
-annotated-types==0.8.0
+annotated-types==0.9.0
     # via pydantic
-anyio==4.16.0
+anyio==4.17.0
     # via
     #   fastapi
     #   fastapi-redis-sdk
@@ -77,14 +77,14 @@ email-validator==2.4.0
     # via fastapi
 fast-captcha==0.3.2
     # via fastapi-best-architecture
-fastapi==0.168.5
+fastapi==0.170.8
     # via
     #   fastapi-best-architecture
     #   fastapi-pagination
     #   fastapi-redis-sdk
 fastapi-cli==0.0.35
     # via fastapi
-fastapi-pagination==0.17.0
+fastapi-pagination==0.17.1
     # via fastapi-best-architecture
 fastapi-redis-sdk==0.10.0
     # via fastapi-best-architecture
@@ -96,7 +96,7 @@ googleapis-common-protos==1.76.0
     # via
     #   opentelemetry-exporter-otlp-proto-grpc
     #   opentelemetry-exporter-otlp-proto-http
-granian==2.8.10
+granian==3.0.0
     # via fastapi-best-architecture
 greenlet==3.5.6
     # via
@@ -114,13 +114,13 @@ hiredis==3.5.0
     # via redis
 httpcore==1.0.9
     # via httpx
-httpcore2==2.18.2 ; sys_platform != 'emscripten'
+httpcore2==2.18.4 ; sys_platform != 'emscripten'
     # via httpx2
 httptools==0.9.0
     # via uvicorn
 httpx==0.29.0
     # via fastapi
-httpx2==2.18.2
+httpx2==2.18.4
     # via fastapi
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
@@ -302,7 +302,7 @@ python-dotenv==1.2.5
     # via
     #   pydantic-settings
     #   uvicorn
-python-engineio==4.16.0
+python-engineio==4.16.1
     # via python-socketio
 python-multipart==0.0.37
     # via fastapi
@@ -331,7 +331,7 @@ rtoml==0.14.0
     # via fastapi-best-architecture
 shellingham==1.5.4
     # via typer
-simple-websocket==1.3.1
+simple-websocket==1.3.2
     # via python-engineio
 six==1.17.0
     # via python-dateutil
@@ -364,7 +364,7 @@ truststore==0.10.5 ; sys_platform != 'emscripten'
     #   httpx2
 type-lens==0.2.6
     # via cappa
-typer==0.29.5
+typer==0.35.0
     # via fastapi-cli
 typing-extensions==4.16.0
     # via
@@ -391,6 +391,7 @@ typing-extensions==4.16.0
     #   sqlalchemy
     #   starlette
     #   type-lens
+    #   typer
     #   typing-inspection
 typing-inspection==0.4.5
     # via
@@ -427,7 +428,7 @@ vine==5.1.0
     #   kombu
 watchfiles==1.3.0
     # via uvicorn
-wcwidth==0.9.6
+wcwidth==0.9.7
     # via prompt-toolkit
 websockets==17.4
     # via uvicorn
